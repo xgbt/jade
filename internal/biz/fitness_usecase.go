@@ -21,33 +21,21 @@ const (
 // FitnessUsecase coordinates profile, plans, workouts, chat persistence and
 // Eino Agent calls.
 type FitnessUsecase struct {
-	profiles UserProfileRepo
-	plans    TrainingPlanRepo
-	logs     WorkoutLogRepo
-	chat     ChatMessageRepo
-	agent    Agent
+	opts  *RepoOptions
+	agent Agent
 }
 
 // NewFitnessUsecase creates the core fitness usecase.
-func NewFitnessUsecase(
-	profiles UserProfileRepo,
-	plans TrainingPlanRepo,
-	logs WorkoutLogRepo,
-	chat ChatMessageRepo,
-	agent Agent,
-) *FitnessUsecase {
+func NewFitnessUsecase(opts *RepoOptions, agent Agent) *FitnessUsecase {
 	return &FitnessUsecase{
-		profiles: profiles,
-		plans:    plans,
-		logs:     logs,
-		chat:     chat,
-		agent:    agent,
+		opts:  opts,
+		agent: agent,
 	}
 }
 
 // GetProfile returns the current profile.
 func (uc *FitnessUsecase) GetProfile(ctx context.Context) (*UserProfile, error) {
-	return uc.profiles.FindProfile(ctx)
+	return uc.opts.UserProfileRepo.FindProfile(ctx)
 }
 
 // SaveProfile creates or updates the current profile.
@@ -55,20 +43,20 @@ func (uc *FitnessUsecase) SaveProfile(ctx context.Context, profile *UserProfile)
 	if err := validateProfile(profile); err != nil {
 		return nil, err
 	}
-	return uc.profiles.SaveProfile(ctx, profile)
+	return uc.opts.UserProfileRepo.SaveProfile(ctx, profile)
 }
 
 // GeneratePlan generates and activates a new training plan using Eino.
 func (uc *FitnessUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
-	profile, err := uc.profiles.FindProfile(ctx)
+	profile, err := uc.opts.UserProfileRepo.FindProfile(ctx)
 	if err != nil {
 		return nil, err
 	}
-	logs, err := uc.logs.ListWorkoutLogs(ctx, nil, contextLogLimit)
+	logs, err := uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, nil, contextLogLimit)
 	if err != nil {
 		return nil, err
 	}
-	activePlan, err := uc.plans.FindActivePlan(ctx)
+	activePlan, err := uc.opts.TrainingPlanRepo.FindActivePlan(ctx)
 	if err != nil && err != ErrPlanNotFound {
 		return nil, err
 	}
@@ -85,7 +73,7 @@ func (uc *FitnessUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, erro
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
 
-	return uc.plans.CreateActivePlan(ctx, &TrainingPlan{
+	return uc.opts.TrainingPlanRepo.CreateActivePlan(ctx, &TrainingPlan{
 		Name:    strings.TrimSpace(generated.Name),
 		Status:  TrainingPlanStatusActive,
 		Content: generated.Content,
@@ -97,7 +85,7 @@ func (uc *FitnessUsecase) ListPlans(ctx context.Context, limit int) ([]*Training
 	if limit <= 0 || limit > 100 {
 		limit = defaultPlanLimit
 	}
-	return uc.plans.ListPlans(ctx, limit)
+	return uc.opts.TrainingPlanRepo.ListPlans(ctx, limit)
 }
 
 // GetPlan returns a plan by id.
@@ -105,7 +93,7 @@ func (uc *FitnessUsecase) GetPlan(ctx context.Context, id uuid.UUID) (*TrainingP
 	if id == uuid.Nil {
 		return nil, ErrPlanInvalid
 	}
-	return uc.plans.FindPlanByID(ctx, id)
+	return uc.opts.TrainingPlanRepo.FindPlanByID(ctx, id)
 }
 
 // CreateWorkoutLog validates and stores one exercise entry.
@@ -114,19 +102,19 @@ func (uc *FitnessUsecase) CreateWorkoutLog(ctx context.Context, log *WorkoutLog)
 		return nil, err
 	}
 	if log.PlanID == uuid.Nil {
-		active, err := uc.plans.FindActivePlan(ctx)
+		active, err := uc.opts.TrainingPlanRepo.FindActivePlan(ctx)
 		if err != nil {
 			return nil, err
 		}
 		log.PlanID = active.ID
 	}
-	if _, err := uc.plans.FindPlanByID(ctx, log.PlanID); err != nil {
+	if _, err := uc.opts.TrainingPlanRepo.FindPlanByID(ctx, log.PlanID); err != nil {
 		return nil, err
 	}
 	if log.LoggedAt.IsZero() {
 		log.LoggedAt = time.Now()
 	}
-	return uc.logs.CreateWorkoutLog(ctx, log)
+	return uc.opts.WorkoutLogRepo.CreateWorkoutLog(ctx, log)
 }
 
 // ListWorkoutLogs lists recent workouts, optionally filtered by plan.
@@ -137,7 +125,7 @@ func (uc *FitnessUsecase) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID
 	if planID != nil && *planID == uuid.Nil {
 		return nil, ErrPlanInvalid
 	}
-	return uc.logs.ListWorkoutLogs(ctx, planID, limit)
+	return uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, planID, limit)
 }
 
 // DeleteWorkoutLog removes an incorrect workout entry.
@@ -145,7 +133,7 @@ func (uc *FitnessUsecase) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) er
 	if id == uuid.Nil {
 		return ErrWorkoutInvalid
 	}
-	return uc.logs.DeleteWorkoutLog(ctx, id)
+	return uc.opts.WorkoutLogRepo.DeleteWorkoutLog(ctx, id)
 }
 
 // ListChatMessages lists persisted messages in chronological order.
@@ -154,7 +142,7 @@ func (uc *FitnessUsecase) ListChatMessages(ctx context.Context, sessionID string
 	if limit <= 0 || limit > 200 {
 		limit = defaultChatLimit
 	}
-	return uc.chat.ListChatMessages(ctx, sessionID, limit)
+	return uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, limit)
 }
 
 // Chat persists the user turn, injects profile/plan/log context into the Eino
@@ -171,20 +159,20 @@ func (uc *FitnessUsecase) Chat(
 		return nil, ErrChatInvalid
 	}
 
-	profile, err := uc.profiles.FindProfile(ctx)
+	profile, err := uc.opts.UserProfileRepo.FindProfile(ctx)
 	if err != nil {
 		return nil, err
 	}
-	activePlan, err := uc.plans.FindActivePlan(ctx)
+	activePlan, err := uc.opts.TrainingPlanRepo.FindActivePlan(ctx)
 	if err != nil && err != ErrPlanNotFound {
 		return nil, err
 	}
-	logs, err := uc.logs.ListWorkoutLogs(ctx, nil, contextLogLimit)
+	logs, err := uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, nil, contextLogLimit)
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := uc.chat.AppendChatMessage(ctx, &ChatMessage{
+	if _, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleUser,
 		Content:   content,
@@ -192,7 +180,7 @@ func (uc *FitnessUsecase) Chat(
 		return nil, err
 	}
 
-	history, err := uc.chat.ListChatMessages(ctx, sessionID, defaultChatLimit)
+	history, err := uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, defaultChatLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +202,7 @@ func (uc *FitnessUsecase) Chat(
 		return nil, ErrChatFailed
 	}
 
-	return uc.chat.AppendChatMessage(ctx, &ChatMessage{
+	return uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleAssistant,
 		Content:   reply,

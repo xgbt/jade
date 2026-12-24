@@ -179,7 +179,12 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 		},
 		reply: "下周加 2.5kg",
 	}
-	uc := NewFitnessUsecase(profiles, plans, logs, chat, agent)
+	uc := NewFitnessUsecase(&RepoOptions{
+		UserProfileRepo:  profiles,
+		TrainingPlanRepo: plans,
+		WorkoutLogRepo:   logs,
+		ChatMessageRepo:  chat,
+	}, agent)
 
 	profile, err := uc.SaveProfile(ctx, &UserProfile{
 		HeightCM: 175, WeightKg: 70, Goal: "提升力量", Equipment: "杠铃", DaysPerWeek: 3,
