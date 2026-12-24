@@ -58,21 +58,20 @@ go run ./cmd/server -conf ./configs
 - gRPC: `localhost:9000`
 - 健康检查: `GET /healthz`
 
-接入 OpenAI 兼容模型：
+接入 DeepSeek：
 
 ```bash
-KRATOS_AI_PROVIDER=openai \
+KRATOS_AI_PROVIDER=deepseek \
 KRATOS_AI_API_KEY=sk-... \
-KRATOS_AI_BASE_URL=https://api.openai.com/v1 \
-KRATOS_AI_CHAT_MODEL=gpt-4o-mini \
-KRATOS_AI_PLAN_MODEL=gpt-4o-mini \
 go run ./cmd/server -conf ./configs
 ```
 
+DeepSeek 默认使用 `https://api.deepseek.com` 和 `deepseek-flash`。如需覆盖，可继续设置 `KRATOS_AI_BASE_URL`、`KRATOS_AI_CHAT_MODEL`、`KRATOS_AI_PLAN_MODEL`。
+
 `KRATOS_AI_PROVIDER` 支持：
 
-- `auto`：有 `KRATOS_AI_API_KEY` 用 OpenAI 兼容接口，否则用本地演示模型
-- `openai`：强制使用 OpenAI 兼容接口，可搭配本地/第三方 Base URL
+- `auto`：有 `KRATOS_AI_API_KEY` 用 DeepSeek，否则用本地演示模型
+- `deepseek`：使用 DeepSeek，默认 `deepseek-flash`
 - `mock`：强制使用确定性的本地演示模型
 
 切换 MySQL：
@@ -148,7 +147,7 @@ npx cap open android
 ## Eino 编排说明
 
 - 对话：`adk.NewChatModelAgent` + `adk.NewRunner(EnableStreaming: true)`，使用 Session Values 将用户档案、当前计划、近期训练记录注入 System Prompt。
-- 计划生成：独立的 Eino ChatModel，通过 OpenAI-compatible `response_format: json_schema` 获取结构化输出，再校验、保存并归档旧计划。
+- 计划生成：独立的 Eino ChatModel，通过 DeepSeek `response_format: json_object` 并在提示词中附带完整 JSON Schema，再校验、保存并归档旧计划。
 - `biz` 只持有领域模型、Repo 接口和 Agent 边界；`data` 负责 Ent PO 与数据库实现；`service` 只做 DTO/DO 转换与 SSE 适配。
 
 ## 当前边界

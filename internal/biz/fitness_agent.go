@@ -10,11 +10,10 @@ import (
 
 	"github.com/xgbt/jade/internal/conf"
 
-	openai "github.com/cloudwego/eino-ext/components/model/openai"
+	"github.com/cloudwego/eino-ext/components/model/deepseek"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/eino-contrib/jsonschema"
 )
 
 const coachInstruction = `你是 Jade 的 AI 健身教练，负责基于用户档案、当前训练计划和近期训练记录给出安全、可执行的建议。
@@ -36,6 +35,15 @@ const planInstruction = `你是专业体能教练。请根据用户档案、当�
 只输出符合 JSON Schema 的 JSON，不要输出 Markdown 代码块或额外说明。
 计划必须覆盖用户要求的每周训练天数，动作必须符合其可用器械；体重或力量不足时把 weight_kg 设为 0 或保守重量。
 若近期记录显示 RPE 较高，应控制负荷增量；若记录很少，则以建立动作模式和训练习惯为主。`
+
+const (
+	aiProviderAuto     = "auto"
+	aiProviderDeepSeek = "deepseek"
+	aiProviderMock     = "mock"
+
+	defaultDeepSeekBaseURL = "https://api.deepseek.com"
+	defaultDeepSeekModel   = "deepseek-flash"
+)
 
 const planJSONSchema = `{
   "type": "object",
@@ -77,6 +85,8 @@ const planJSONSchema = `{
   "required": ["name", "summary", "days"]
 }`
 
+const planSystemInstruction = planInstruction + "\n\n必须严格符合以下 JSON Schema：\n" + planJSONSchema
+
 type einoFitnessAgent struct {
 	runner    *adk.Runner
 	planModel model.BaseChatModel
@@ -100,24 +110,24 @@ type generatedPlanJSON struct {
 }
 
 // NewFitnessAgent creates the Eino-backed coaching Agent. Provider=auto uses
-// OpenAI when an API key is configured and otherwise runs a deterministic local
-// model so the complete product loop works without external credentials.
+// DeepSeek when an API key is configured and otherwise runs a deterministic
+// local model so the complete product loop works without external credentials.
 func NewFitnessAgent(c *conf.AI) (Agent, error) {
 	if c == nil {
 		c = &conf.AI{}
 	}
 
 	provider := strings.ToLower(strings.TrimSpace(c.GetProvider()))
-	if provider == "" || provider == "auto" {
+	if provider == "" || provider == aiProviderAuto {
 		if strings.TrimSpace(c.GetApiKey()) == "" {
-			provider = "mock"
+			provider = aiProviderMock
 		} else {
-			provider = "openai"
+			provider = aiProviderDeepSeek
 		}
 	}
 
 	switch provider {
-	case "mock":
+	case aiProviderMock:
 		chatModel := &mockChatModel{}
 		runner, err := newCoachRunner(chatModel)
 		if err != nil {
@@ -125,12 +135,12 @@ func NewFitnessAgent(c *conf.AI) (Agent, error) {
 		}
 		return &einoFitnessAgent{runner: runner, mock: true}, nil
 
-	case "openai":
-		chatModel, err := newOpenAIModel(c, false)
+	case aiProviderDeepSeek:
+		chatModel, err := newDeepSeekModel(c, false)
 		if err != nil {
 			return nil, fmt.Errorf("create Eino chat model: %w", err)
 		}
-		planModel, err := newOpenAIModel(c, true)
+		planModel, err := newDeepSeekModel(c, true)
 		if err != nil {
 			return nil, fmt.Errorf("create Eino plan model: %w", err)
 		}
@@ -162,7 +172,7 @@ func newCoachRunner(chatModel model.BaseChatModel) (*adk.Runner, error) {
 	}), nil
 }
 
-func newOpenAIModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error) {
+func newDeepSeekModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error) {
 	timeout := 60 * time.Second
 	if c.GetTimeout() != nil {
 		timeout = c.GetTimeout().AsDuration()
@@ -172,9 +182,13 @@ func newOpenAIModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error
 		temperature = 0.35
 	}
 
+	baseURL := strings.TrimSpace(c.GetBaseUrl())
+	if baseURL == "" {
+		baseURL = defaultDeepSeekBaseURL
+	}
 	chatModelName := strings.TrimSpace(c.GetChatModel())
 	if chatModelName == "" {
-		chatModelName = "gpt-4o-mini"
+		chatModelName = defaultDeepSeekModel
 	}
 	modelName := chatModelName
 	if structuredPlan {
@@ -183,29 +197,17 @@ func newOpenAIModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error
 		}
 	}
 
-	cfg := &openai.ChatModelConfig{
+	cfg := &deepseek.ChatModelConfig{
 		APIKey:      c.GetApiKey(),
-		BaseURL:     strings.TrimSpace(c.GetBaseUrl()),
+		BaseURL:     baseURL,
 		Model:       modelName,
 		Timeout:     timeout,
-		Temperature: &temperature,
+		Temperature: temperature,
 	}
 	if structuredPlan {
-		var planSchema jsonschema.Schema
-		if err := json.Unmarshal([]byte(planJSONSchema), &planSchema); err != nil {
-			return nil, fmt.Errorf("parse plan JSON schema: %w", err)
-		}
-		cfg.ResponseFormat = &openai.ChatCompletionResponseFormat{
-			Type: openai.ChatCompletionResponseFormatTypeJSONSchema,
-			JSONSchema: &openai.ChatCompletionResponseFormatJSONSchema{
-				Name:        "training_plan",
-				Description: "A weekly training plan generated for the user.",
-				Strict:      false,
-				JSONSchema:  &planSchema,
-			},
-		}
+		cfg.ResponseFormatType = deepseek.ResponseFormatTypeJSONObject
 	}
-	return openai.NewChatModel(context.Background(), cfg)
+	return deepseek.NewChatModel(context.Background(), cfg)
 }
 
 // Chat streams an Eino ADK run and returns the complete assistant text.
@@ -297,7 +299,7 @@ func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext)
 	}
 
 	response, err := a.planModel.Generate(ctx, []*schema.Message{
-		schema.SystemMessage(planInstruction),
+		schema.SystemMessage(planSystemInstruction),
 		schema.UserMessage(formatPlanRequest(input)),
 	})
 	if err != nil {

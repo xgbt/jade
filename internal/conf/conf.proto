@@ -50,14 +50,16 @@ message Data {
 
 
 message AI {
-  // auto selects OpenAI when api_key is non-empty, otherwise the deterministic
-  // local demo model. Supported values: auto, openai, mock.
+  // auto selects DeepSeek when api_key is non-empty, otherwise the deterministic
+  // local demo model. Supported values: auto, deepseek, mock.
   string provider = 1;
-  // OpenAI-compatible base URL, e.g. https://api.openai.com/v1.
+  // DeepSeek API base URL. Empty uses https://api.deepseek.com.
   string base_url = 2;
   // Read from the environment; never commit a real key.
   string api_key = 3;
+  // Empty uses deepseek-flash.
   string chat_model = 4;
+  // Empty reuses chat_model.
   string plan_model = 5;
   google.protobuf.Duration timeout = 6;
   float temperature = 7;

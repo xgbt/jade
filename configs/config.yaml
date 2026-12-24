@@ -19,13 +19,14 @@ data:
     read_timeout: 0.2s
     write_timeout: 0.2s
 ai:
-  # auto: use OpenAI-compatible API when KRATOS_AI_API_KEY is set, otherwise
-  # use the deterministic local demo model. Explicit values: auto, openai, mock.
+  # auto: use DeepSeek when KRATOS_AI_API_KEY is set, otherwise use the
+  # deterministic local demo model. Explicit values: auto, deepseek, mock.
+  # Empty base_url/chat_model/plan_model values use DeepSeek defaults.
   # Every AI_* placeholder below is overridden with the KRATOS_ prefix.
   provider: "${AI_PROVIDER:auto}"
-  base_url: "${AI_BASE_URL:https://api.openai.com/v1}"
+  base_url: "${AI_BASE_URL:}"
   api_key: "${AI_API_KEY:}"
-  chat_model: "${AI_CHAT_MODEL:gpt-4o-mini}"
-  plan_model: "${AI_PLAN_MODEL:gpt-4o-mini}"
+  chat_model: "${AI_CHAT_MODEL:}"
+  plan_model: "${AI_PLAN_MODEL:}"
   timeout: 60s
   temperature: 0.35

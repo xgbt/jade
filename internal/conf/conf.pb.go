@@ -188,14 +188,16 @@ func (x *Data) GetRedis() *Data_Redis {
 
 type AI struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// auto selects OpenAI when api_key is non-empty, otherwise the deterministic
-	// local demo model. Supported values: auto, openai, mock.
+	// auto selects DeepSeek when api_key is non-empty, otherwise the deterministic
+	// local demo model. Supported values: auto, deepseek, mock.
 	Provider string `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
-	// OpenAI-compatible base URL, e.g. https://api.openai.com/v1.
+	// DeepSeek API base URL. Empty uses https://api.deepseek.com.
 	BaseUrl string `protobuf:"bytes,2,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
 	// Read from the environment; never commit a real key.
-	ApiKey        string               `protobuf:"bytes,3,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
-	ChatModel     string               `protobuf:"bytes,4,opt,name=chat_model,json=chatModel,proto3" json:"chat_model,omitempty"`
+	ApiKey string `protobuf:"bytes,3,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
+	// Empty uses deepseek-flash.
+	ChatModel string `protobuf:"bytes,4,opt,name=chat_model,json=chatModel,proto3" json:"chat_model,omitempty"`
+	// Empty reuses chat_model.
 	PlanModel     string               `protobuf:"bytes,5,opt,name=plan_model,json=planModel,proto3" json:"plan_model,omitempty"`
 	Timeout       *durationpb.Duration `protobuf:"bytes,6,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	Temperature   float32              `protobuf:"fixed32,7,opt,name=temperature,proto3" json:"temperature,omitempty"`
