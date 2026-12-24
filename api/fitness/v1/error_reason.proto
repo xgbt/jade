@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package fitness.v1;
+
+option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
+
+enum ErrorReason {
+  FITNESS_UNSPECIFIED = 0;
+  PROFILE_NOT_FOUND = 1;
+  PROFILE_INVALID = 2;
+  PLAN_NOT_FOUND = 3;
+  PLAN_INVALID = 4;
+  PLAN_GENERATION_FAILED = 5;
+  WORKOUT_NOT_FOUND = 6;
+  WORKOUT_INVALID = 7;
+  CHAT_INVALID = 8;
+  CHAT_FAILED = 9;
+}

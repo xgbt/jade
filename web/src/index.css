@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --color-jade-50: #f1f8f3;
+  --color-jade-100: #dceee1;
+  --color-jade-200: #b9ddc4;
+  --color-jade-300: #86c39c;
+  --color-jade-400: #51a474;
+  --color-jade-500: #2f875a;
+  --color-jade-600: #206c47;
+  --color-jade-700: #19563a;
+  --color-jade-800: #164430;
+  --color-jade-900: #123828;
+  --color-ink: #18231d;
+  --color-cream: #f7f4eb;
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #e8eee8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 5%, rgba(134, 195, 156, 0.35), transparent 32rem),
+    radial-gradient(circle at 90% 90%, rgba(247, 244, 235, 0.8), transparent 28rem),
+    #e8eee8;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  width: min(100%, 460px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  position: relative;
+  background: #f8faf7;
+  box-shadow: 0 0 60px rgba(18, 56, 40, 0.12);
+  overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  .app-shell {
+    min-height: calc(100vh - 40px);
+    margin: 20px auto;
+    border: 1px solid rgba(22, 68, 48, 0.08);
+    border-radius: 32px;
+    max-height: calc(100vh - 40px);
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(25, 86, 58, 0.09);
+  box-shadow: 0 12px 32px rgba(18, 56, 40, 0.06);
+  backdrop-filter: blur(14px);
+}
+
+.field {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid #dce6df;
+  background: #fff;
+  padding: 12px 14px;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field:focus {
+  border-color: var(--color-jade-400);
+  box-shadow: 0 0 0 4px rgba(81, 164, 116, 0.13);
+}
+
+.chat-streaming::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--color-jade-500);
+  animation: blink 0.9s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
