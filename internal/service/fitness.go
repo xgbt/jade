@@ -7,6 +7,7 @@ import (
 	"github.com/xgbt/jade/internal/biz"
 
 	"github.com/google/uuid"
+	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -56,11 +57,11 @@ func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrai
 	if err != nil {
 		return nil, err
 	}
-	set := &v1.TrainingPlanSet{Plans: make([]*v1.TrainingPlan, 0, len(plans))}
-	for _, plan := range plans {
-		set.Plans = append(set.Plans, convertTrainingPlan(plan))
-	}
-	return set, nil
+	return &v1.TrainingPlanSet{
+		Plans: lo.Map(plans, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
+			return convertTrainingPlan(plan)
+		}),
+	}, nil
 }
 
 // GetTrainingPlan returns one plan by id.
@@ -99,11 +100,11 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 	if err != nil {
 		return nil, err
 	}
-	set := &v1.WorkoutLogSet{Logs: make([]*v1.WorkoutLog, 0, len(logs))}
-	for _, log := range logs {
-		set.Logs = append(set.Logs, convertWorkoutLog(log))
-	}
-	return set, nil
+	return &v1.WorkoutLogSet{
+		Logs: lo.Map(logs, func(log *biz.WorkoutLog, _ int) *v1.WorkoutLog {
+			return convertWorkoutLog(log)
+		}),
+	}, nil
 }
 
 // DeleteWorkoutLog removes a workout entry.
@@ -124,11 +125,11 @@ func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatM
 	if err != nil {
 		return nil, err
 	}
-	set := &v1.ChatMessageSet{Messages: make([]*v1.ChatMessage, 0, len(messages))}
-	for _, message := range messages {
-		set.Messages = append(set.Messages, convertChatMessage(message))
-	}
-	return set, nil
+	return &v1.ChatMessageSet{
+		Messages: lo.Map(messages, func(message *biz.ChatMessage, _ int) *v1.ChatMessage {
+			return convertChatMessage(message)
+		}),
+	}, nil
 }
 
 // SendChatMessage streams assistant deltas and a final persisted message.
@@ -204,28 +205,24 @@ func convertTrainingPlan(in *biz.TrainingPlan) *v1.TrainingPlan {
 }
 
 func convertTrainingPlanContent(in biz.TrainingPlanContent) *v1.TrainingPlanContent {
-	out := &v1.TrainingPlanContent{
+	return &v1.TrainingPlanContent{
 		Summary: in.Summary,
-		Days:    make([]*v1.TrainingPlanDay, 0, len(in.Days)),
+		Days: lo.Map(in.Days, func(day biz.TrainingPlanDay, _ int) *v1.TrainingPlanDay {
+			return &v1.TrainingPlanDay{
+				Day:   day.Day,
+				Focus: day.Focus,
+				Exercises: lo.Map(day.Exercises, func(exercise biz.TrainingPlanExercise, _ int) *v1.TrainingPlanExercise {
+					return &v1.TrainingPlanExercise{
+						Name:     exercise.Name,
+						Sets:     int32(exercise.Sets),
+						Reps:     int32(exercise.Reps),
+						WeightKg: exercise.WeightKg,
+						Notes:    exercise.Notes,
+					}
+				}),
+			}
+		}),
 	}
-	for _, day := range in.Days {
-		convertedDay := &v1.TrainingPlanDay{
-			Day:       day.Day,
-			Focus:     day.Focus,
-			Exercises: make([]*v1.TrainingPlanExercise, 0, len(day.Exercises)),
-		}
-		for _, exercise := range day.Exercises {
-			convertedDay.Exercises = append(convertedDay.Exercises, &v1.TrainingPlanExercise{
-				Name:     exercise.Name,
-				Sets:     int32(exercise.Sets),
-				Reps:     int32(exercise.Reps),
-				WeightKg: exercise.WeightKg,
-				Notes:    exercise.Notes,
-			})
-		}
-		out.Days = append(out.Days, convertedDay)
-	}
-	return out
 }
 
 func convertWorkoutLog(in *biz.WorkoutLog) *v1.WorkoutLog {

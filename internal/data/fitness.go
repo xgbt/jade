@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/xgbt/jade/internal/biz"
@@ -16,6 +17,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/samber/lo"
 )
 
 // --- User profile ---
@@ -126,24 +128,21 @@ type planExerciseJSON struct {
 func newPlanJSON(content biz.TrainingPlanContent) (jsontext.Value, error) {
 	payload := planJSON{
 		Summary: content.Summary,
-		Days:    make([]planDayJSON, 0, len(content.Days)),
-	}
-	for _, day := range content.Days {
-		convertedDay := planDayJSON{
-			Day:       day.Day,
-			Focus:     day.Focus,
-			Exercises: make([]planExerciseJSON, 0, len(day.Exercises)),
-		}
-		for _, exercise := range day.Exercises {
-			convertedDay.Exercises = append(convertedDay.Exercises, planExerciseJSON{
-				Name:     exercise.Name,
-				Sets:     exercise.Sets,
-				Reps:     exercise.Reps,
-				WeightKg: exercise.WeightKg,
-				Notes:    exercise.Notes,
-			})
-		}
-		payload.Days = append(payload.Days, convertedDay)
+		Days: lo.Map(content.Days, func(day biz.TrainingPlanDay, _ int) planDayJSON {
+			return planDayJSON{
+				Day:   day.Day,
+				Focus: day.Focus,
+				Exercises: lo.Map(day.Exercises, func(exercise biz.TrainingPlanExercise, _ int) planExerciseJSON {
+					return planExerciseJSON{
+						Name:     exercise.Name,
+						Sets:     exercise.Sets,
+						Reps:     exercise.Reps,
+						WeightKg: exercise.WeightKg,
+						Notes:    exercise.Notes,
+					}
+				}),
+			}
+		}),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -162,24 +161,21 @@ func toBizTrainingPlan(po *ent.TrainingPlan) (*biz.TrainingPlan, error) {
 	}
 	content := biz.TrainingPlanContent{
 		Summary: payload.Summary,
-		Days:    make([]biz.TrainingPlanDay, 0, len(payload.Days)),
-	}
-	for _, day := range payload.Days {
-		convertedDay := biz.TrainingPlanDay{
-			Day:       day.Day,
-			Focus:     day.Focus,
-			Exercises: make([]biz.TrainingPlanExercise, 0, len(day.Exercises)),
-		}
-		for _, exercise := range day.Exercises {
-			convertedDay.Exercises = append(convertedDay.Exercises, biz.TrainingPlanExercise{
-				Name:     exercise.Name,
-				Sets:     exercise.Sets,
-				Reps:     exercise.Reps,
-				WeightKg: exercise.WeightKg,
-				Notes:    exercise.Notes,
-			})
-		}
-		content.Days = append(content.Days, convertedDay)
+		Days: lo.Map(payload.Days, func(day planDayJSON, _ int) biz.TrainingPlanDay {
+			return biz.TrainingPlanDay{
+				Day:   day.Day,
+				Focus: day.Focus,
+				Exercises: lo.Map(day.Exercises, func(exercise planExerciseJSON, _ int) biz.TrainingPlanExercise {
+					return biz.TrainingPlanExercise{
+						Name:     exercise.Name,
+						Sets:     exercise.Sets,
+						Reps:     exercise.Reps,
+						WeightKg: exercise.WeightKg,
+						Notes:    exercise.Notes,
+					}
+				}),
+			}
+		}),
 	}
 	return &biz.TrainingPlan{
 		ID:        po.ID,
@@ -264,15 +260,9 @@ func (r *trainingPlanRepo) ListPlans(ctx context.Context, limit int) ([]*biz.Tra
 	if err != nil {
 		return nil, err
 	}
-	plans := make([]*biz.TrainingPlan, 0, len(pos))
-	for _, po := range pos {
-		plan, err := toBizTrainingPlan(po)
-		if err != nil {
-			return nil, err
-		}
-		plans = append(plans, plan)
-	}
-	return plans, nil
+	return lo.MapErr(pos, func(po *ent.TrainingPlan, _ int) (*biz.TrainingPlan, error) {
+		return toBizTrainingPlan(po)
+	})
 }
 
 // --- Workout logs ---
@@ -335,11 +325,9 @@ func (r *workoutLogRepo) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
-	logs := make([]*biz.WorkoutLog, 0, len(pos))
-	for _, po := range pos {
-		logs = append(logs, toBizWorkoutLog(po))
-	}
-	return logs, nil
+	return lo.Map(pos, func(po *ent.WorkoutLog, _ int) *biz.WorkoutLog {
+		return toBizWorkoutLog(po)
+	}), nil
 }
 
 func (r *workoutLogRepo) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) error {
@@ -403,12 +391,8 @@ func (r *chatMessageRepo) ListChatMessages(ctx context.Context, sessionID string
 	}
 	// Query newest first for the limit, then restore chronological order for
 	// prompt injection and display.
-	for i, j := 0, len(pos)-1; i < j; i, j = i+1, j-1 {
-		pos[i], pos[j] = pos[j], pos[i]
-	}
-	messages := make([]*biz.ChatMessage, 0, len(pos))
-	for _, po := range pos {
-		messages = append(messages, toBizChatMessage(po))
-	}
-	return messages, nil
+	slices.Reverse(pos)
+	return lo.Map(pos, func(po *ent.ChatMessage, _ int) *biz.ChatMessage {
+		return toBizChatMessage(po)
+	}), nil
 }
