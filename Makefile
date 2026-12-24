@@ -54,3 +54,28 @@ help:
 	{ lastLine = $$0 }' $(MAKEFILE_LIST)
 
 .DEFAULT_GOAL := help
+
+.PHONY: web-install
+# install web dependencies
+web-install:
+	cd web && npm install
+
+.PHONY: web-dev
+# run Vite development server
+web-dev:
+	cd web && npm run dev
+
+.PHONY: web-build
+# build the mobile web bundle
+web-build:
+	cd web && npm run build
+
+.PHONY: android-sync
+# sync web assets into Capacitor Android
+android-sync:
+	cd web && npm run android:sync
+
+.PHONY: android-build
+# build debug Android APK (requires JDK + Android SDK)
+android-build:
+	cd web && npm run android:build

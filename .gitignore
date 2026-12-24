@@ -36,3 +36,8 @@ bin/
 .vscode/
 .idea/
 *.swp
+
+# local sqlite database
+*.db
+*.db-shm
+*.db-wal

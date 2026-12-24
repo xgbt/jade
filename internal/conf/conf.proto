@@ -8,6 +8,7 @@ import "google/protobuf/duration.proto";
 message Bootstrap {
   Server server = 1;
   Data data = 2;
+  AI ai = 3;
 }
 
 message Server {
@@ -45,4 +46,19 @@ message Data {
   }
   Database database = 1;
   Redis redis = 2;
+}
+
+
+message AI {
+  // auto selects OpenAI when api_key is non-empty, otherwise the deterministic
+  // local demo model. Supported values: auto, openai, mock.
+  string provider = 1;
+  // OpenAI-compatible base URL, e.g. https://api.openai.com/v1.
+  string base_url = 2;
+  // Read from the environment; never commit a real key.
+  string api_key = 3;
+  string chat_model = 4;
+  string plan_model = 5;
+  google.protobuf.Duration timeout = 6;
+  float temperature = 7;
 }

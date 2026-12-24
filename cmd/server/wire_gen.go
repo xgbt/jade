@@ -23,16 +23,24 @@ import (
 // Injectors from wire.go:
 
 // wireApp init kratos application.
-func wireApp(confServer *conf.Server, confData *conf.Data, logger *slog.Logger) (*kratos.App, func(), error) {
+func wireApp(confServer *conf.Server, confData *conf.Data, ai *conf.AI, logger *slog.Logger) (*kratos.App, func(), error) {
 	dataData, cleanup, err := data.NewData(confData)
 	if err != nil {
 		return nil, nil, err
 	}
-	todoRepo := data.NewTodoRepo(dataData)
-	todoUsecase := biz.NewTodoUsecase(todoRepo)
-	todoService := service.NewTodoService(todoUsecase)
-	grpcServer := server.NewGRPCServer(confServer, todoService)
-	httpServer := server.NewHTTPServer(confServer, todoService)
+	userProfileRepo := data.NewUserProfileRepo(dataData)
+	trainingPlanRepo := data.NewTrainingPlanRepo(dataData)
+	workoutLogRepo := data.NewWorkoutLogRepo(dataData)
+	chatMessageRepo := data.NewChatMessageRepo(dataData)
+	agent, err := biz.NewFitnessAgent(ai)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	fitnessUsecase := biz.NewFitnessUsecase(userProfileRepo, trainingPlanRepo, workoutLogRepo, chatMessageRepo, agent)
+	fitnessService := service.NewFitnessService(fitnessUsecase)
+	grpcServer := server.NewGRPCServer(confServer, fitnessService)
+	httpServer := server.NewHTTPServer(confServer, fitnessService)
 	app := newApp(logger, grpcServer, httpServer)
 	return app, func() {
 		cleanup()

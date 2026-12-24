@@ -6,5 +6,14 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// Todo is the predicate function for todo builders.
-type Todo func(*sql.Selector)
+// ChatMessage is the predicate function for chatmessage builders.
+type ChatMessage func(*sql.Selector)
+
+// TrainingPlan is the predicate function for trainingplan builders.
+type TrainingPlan func(*sql.Selector)
+
+// UserProfile is the predicate function for userprofile builders.
+type UserProfile func(*sql.Selector)
+
+// WorkoutLog is the predicate function for workoutlog builders.
+type WorkoutLog func(*sql.Selector)

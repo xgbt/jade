@@ -6,50 +6,103 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/biz"
+	"github.com/xgbt/jade/internal/data/ent/chatmessage"
 	"github.com/xgbt/jade/internal/data/ent/schema"
-	"github.com/xgbt/jade/internal/data/ent/todo"
+	"github.com/xgbt/jade/internal/data/ent/trainingplan"
+	"github.com/xgbt/jade/internal/data/ent/userprofile"
+	"github.com/xgbt/jade/internal/data/ent/workoutlog"
 )
 
 // The init function reads all schema descriptors with runtime code
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
-	todoMixin := schema.Todo{}.Mixin()
-	todoMixinFields0 := todoMixin[0].Fields()
-	_ = todoMixinFields0
-	todoMixinFields1 := todoMixin[1].Fields()
-	_ = todoMixinFields1
-	todoFields := schema.Todo{}.Fields()
-	_ = todoFields
-	// todoDescCreatedAt is the schema descriptor for created_at field.
-	todoDescCreatedAt := todoMixinFields1[0].Descriptor()
-	// todo.DefaultCreatedAt holds the default value on creation for the created_at field.
-	todo.DefaultCreatedAt = todoDescCreatedAt.Default.(func() time.Time)
-	// todoDescUpdatedAt is the schema descriptor for updated_at field.
-	todoDescUpdatedAt := todoMixinFields1[1].Descriptor()
-	// todo.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	todo.DefaultUpdatedAt = todoDescUpdatedAt.Default.(func() time.Time)
-	// todo.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	todo.UpdateDefaultUpdatedAt = todoDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// todoDescTitle is the schema descriptor for title field.
-	todoDescTitle := todoFields[0].Descriptor()
-	// todo.DefaultTitle holds the default value on creation for the title field.
-	todo.DefaultTitle = todoDescTitle.Default.(string)
-	// todoDescContent is the schema descriptor for content field.
-	todoDescContent := todoFields[1].Descriptor()
-	// todo.DefaultContent holds the default value on creation for the content field.
-	todo.DefaultContent = todoDescContent.Default.(string)
-	// todoDescCompleted is the schema descriptor for completed field.
-	todoDescCompleted := todoFields[2].Descriptor()
-	// todo.DefaultCompleted holds the default value on creation for the completed field.
-	todo.DefaultCompleted = todoDescCompleted.Default.(bool)
-	// todoDescStatus is the schema descriptor for status field.
-	todoDescStatus := todoFields[3].Descriptor()
-	// todo.DefaultStatus holds the default value on creation for the status field.
-	todo.DefaultStatus = biz.TodoStatus(todoDescStatus.Default.(int32))
-	// todoDescID is the schema descriptor for id field.
-	todoDescID := todoMixinFields0[0].Descriptor()
-	// todo.DefaultID holds the default value on creation for the id field.
-	todo.DefaultID = todoDescID.Default.(func() uuid.UUID)
+	chatmessageMixin := schema.ChatMessage{}.Mixin()
+	chatmessageMixinFields0 := chatmessageMixin[0].Fields()
+	_ = chatmessageMixinFields0
+	chatmessageFields := schema.ChatMessage{}.Fields()
+	_ = chatmessageFields
+	// chatmessageDescSessionID is the schema descriptor for session_id field.
+	chatmessageDescSessionID := chatmessageFields[0].Descriptor()
+	// chatmessage.DefaultSessionID holds the default value on creation for the session_id field.
+	chatmessage.DefaultSessionID = chatmessageDescSessionID.Default.(string)
+	// chatmessageDescRole is the schema descriptor for role field.
+	chatmessageDescRole := chatmessageFields[1].Descriptor()
+	// chatmessage.DefaultRole holds the default value on creation for the role field.
+	chatmessage.DefaultRole = chatmessageDescRole.Default.(string)
+	// chatmessageDescContent is the schema descriptor for content field.
+	chatmessageDescContent := chatmessageFields[2].Descriptor()
+	// chatmessage.DefaultContent holds the default value on creation for the content field.
+	chatmessage.DefaultContent = chatmessageDescContent.Default.(string)
+	// chatmessageDescCreatedAt is the schema descriptor for created_at field.
+	chatmessageDescCreatedAt := chatmessageFields[3].Descriptor()
+	// chatmessage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	chatmessage.DefaultCreatedAt = chatmessageDescCreatedAt.Default.(func() time.Time)
+	// chatmessageDescID is the schema descriptor for id field.
+	chatmessageDescID := chatmessageMixinFields0[0].Descriptor()
+	// chatmessage.DefaultID holds the default value on creation for the id field.
+	chatmessage.DefaultID = chatmessageDescID.Default.(func() uuid.UUID)
+	trainingplanMixin := schema.TrainingPlan{}.Mixin()
+	trainingplanMixinFields0 := trainingplanMixin[0].Fields()
+	_ = trainingplanMixinFields0
+	trainingplanFields := schema.TrainingPlan{}.Fields()
+	_ = trainingplanFields
+	// trainingplanDescName is the schema descriptor for name field.
+	trainingplanDescName := trainingplanFields[0].Descriptor()
+	// trainingplan.DefaultName holds the default value on creation for the name field.
+	trainingplan.DefaultName = trainingplanDescName.Default.(string)
+	// trainingplanDescStatus is the schema descriptor for status field.
+	trainingplanDescStatus := trainingplanFields[1].Descriptor()
+	// trainingplan.DefaultStatus holds the default value on creation for the status field.
+	trainingplan.DefaultStatus = trainingplanDescStatus.Default.(string)
+	// trainingplanDescCreatedAt is the schema descriptor for created_at field.
+	trainingplanDescCreatedAt := trainingplanFields[3].Descriptor()
+	// trainingplan.DefaultCreatedAt holds the default value on creation for the created_at field.
+	trainingplan.DefaultCreatedAt = trainingplanDescCreatedAt.Default.(func() time.Time)
+	// trainingplanDescID is the schema descriptor for id field.
+	trainingplanDescID := trainingplanMixinFields0[0].Descriptor()
+	// trainingplan.DefaultID holds the default value on creation for the id field.
+	trainingplan.DefaultID = trainingplanDescID.Default.(func() uuid.UUID)
+	userprofileMixin := schema.UserProfile{}.Mixin()
+	userprofileMixinFields0 := userprofileMixin[0].Fields()
+	_ = userprofileMixinFields0
+	userprofileFields := schema.UserProfile{}.Fields()
+	_ = userprofileFields
+	// userprofileDescGoal is the schema descriptor for goal field.
+	userprofileDescGoal := userprofileFields[2].Descriptor()
+	// userprofile.DefaultGoal holds the default value on creation for the goal field.
+	userprofile.DefaultGoal = userprofileDescGoal.Default.(string)
+	// userprofileDescEquipment is the schema descriptor for equipment field.
+	userprofileDescEquipment := userprofileFields[3].Descriptor()
+	// userprofile.DefaultEquipment holds the default value on creation for the equipment field.
+	userprofile.DefaultEquipment = userprofileDescEquipment.Default.(string)
+	// userprofileDescID is the schema descriptor for id field.
+	userprofileDescID := userprofileMixinFields0[0].Descriptor()
+	// userprofile.DefaultID holds the default value on creation for the id field.
+	userprofile.DefaultID = userprofileDescID.Default.(func() uuid.UUID)
+	workoutlogMixin := schema.WorkoutLog{}.Mixin()
+	workoutlogMixinFields0 := workoutlogMixin[0].Fields()
+	_ = workoutlogMixinFields0
+	workoutlogFields := schema.WorkoutLog{}.Fields()
+	_ = workoutlogFields
+	// workoutlogDescExercise is the schema descriptor for exercise field.
+	workoutlogDescExercise := workoutlogFields[1].Descriptor()
+	// workoutlog.DefaultExercise holds the default value on creation for the exercise field.
+	workoutlog.DefaultExercise = workoutlogDescExercise.Default.(string)
+	// workoutlogDescWeightKg is the schema descriptor for weight_kg field.
+	workoutlogDescWeightKg := workoutlogFields[2].Descriptor()
+	// workoutlog.DefaultWeightKg holds the default value on creation for the weight_kg field.
+	workoutlog.DefaultWeightKg = workoutlogDescWeightKg.Default.(float64)
+	// workoutlogDescRpe is the schema descriptor for rpe field.
+	workoutlogDescRpe := workoutlogFields[4].Descriptor()
+	// workoutlog.DefaultRpe holds the default value on creation for the rpe field.
+	workoutlog.DefaultRpe = workoutlogDescRpe.Default.(float64)
+	// workoutlogDescLoggedAt is the schema descriptor for logged_at field.
+	workoutlogDescLoggedAt := workoutlogFields[5].Descriptor()
+	// workoutlog.DefaultLoggedAt holds the default value on creation for the logged_at field.
+	workoutlog.DefaultLoggedAt = workoutlogDescLoggedAt.Default.(func() time.Time)
+	// workoutlogDescID is the schema descriptor for id field.
+	workoutlogDescID := workoutlogMixinFields0[0].Descriptor()
+	// workoutlog.DefaultID holds the default value on creation for the id field.
+	workoutlog.DefaultID = workoutlogDescID.Default.(func() uuid.UUID)
 }

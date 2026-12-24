@@ -3,44 +3,108 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
 
 var (
-	// TodosColumns holds the columns for the "todos" table.
-	TodosColumns = []*schema.Column{
+	// ChatMessagesColumns holds the columns for the "chat_messages" table.
+	ChatMessagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "title", Type: field.TypeString, Default: ""},
+		{Name: "session_id", Type: field.TypeString, Default: ""},
+		{Name: "role", Type: field.TypeString, Default: "user"},
 		{Name: "content", Type: field.TypeString, Default: ""},
-		{Name: "completed", Type: field.TypeBool, Default: false},
-		{Name: "status", Type: field.TypeInt32, Default: 1},
+		{Name: "created_at", Type: field.TypeTime},
 	}
-	// TodosTable holds the schema information for the "todos" table.
-	TodosTable = &schema.Table{
-		Name:       "todos",
-		Columns:    TodosColumns,
-		PrimaryKey: []*schema.Column{TodosColumns[0]},
+	// ChatMessagesTable holds the schema information for the "chat_messages" table.
+	ChatMessagesTable = &schema.Table{
+		Name:       "chat_messages",
+		Columns:    ChatMessagesColumns,
+		PrimaryKey: []*schema.Column{ChatMessagesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "todo_updated_at",
+				Name:    "chatmessage_session_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{TodosColumns[2]},
+				Columns: []*schema.Column{ChatMessagesColumns[1], ChatMessagesColumns[4]},
+			},
+		},
+	}
+	// TrainingPlansColumns holds the columns for the "training_plans" table.
+	TrainingPlansColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "name", Type: field.TypeString, Default: ""},
+		{Name: "status", Type: field.TypeString, Default: "active"},
+		{Name: "plan_json", Type: field.TypeJSON},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// TrainingPlansTable holds the schema information for the "training_plans" table.
+	TrainingPlansTable = &schema.Table{
+		Name:       "training_plans",
+		Columns:    TrainingPlansColumns,
+		PrimaryKey: []*schema.Column{TrainingPlansColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "trainingplan_status_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TrainingPlansColumns[2], TrainingPlansColumns[4]},
+			},
+		},
+	}
+	// UserProfileColumns holds the columns for the "user_profile" table.
+	UserProfileColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "height_cm", Type: field.TypeFloat64},
+		{Name: "weight_kg", Type: field.TypeFloat64},
+		{Name: "goal", Type: field.TypeString, Default: ""},
+		{Name: "equipment", Type: field.TypeString, Default: ""},
+		{Name: "days_per_week", Type: field.TypeInt},
+	}
+	// UserProfileTable holds the schema information for the "user_profile" table.
+	UserProfileTable = &schema.Table{
+		Name:       "user_profile",
+		Columns:    UserProfileColumns,
+		PrimaryKey: []*schema.Column{UserProfileColumns[0]},
+	}
+	// WorkoutLogsColumns holds the columns for the "workout_logs" table.
+	WorkoutLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "plan_id", Type: field.TypeUUID},
+		{Name: "exercise", Type: field.TypeString, Default: ""},
+		{Name: "weight_kg", Type: field.TypeFloat64, Default: 0},
+		{Name: "reps", Type: field.TypeInt},
+		{Name: "rpe", Type: field.TypeFloat64, Default: 0},
+		{Name: "logged_at", Type: field.TypeTime},
+	}
+	// WorkoutLogsTable holds the schema information for the "workout_logs" table.
+	WorkoutLogsTable = &schema.Table{
+		Name:       "workout_logs",
+		Columns:    WorkoutLogsColumns,
+		PrimaryKey: []*schema.Column{WorkoutLogsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "workoutlog_plan_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkoutLogsColumns[1]},
 			},
 			{
-				Name:    "todo_status",
+				Name:    "workoutlog_logged_at",
 				Unique:  false,
-				Columns: []*schema.Column{TodosColumns[6]},
+				Columns: []*schema.Column{WorkoutLogsColumns[6]},
 			},
 		},
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
-		TodosTable,
+		ChatMessagesTable,
+		TrainingPlansTable,
+		UserProfileTable,
+		WorkoutLogsTable,
 	}
 )
 
 func init() {
+	UserProfileTable.Annotation = &entsql.Annotation{
+		Table: "user_profile",
+	}
 }

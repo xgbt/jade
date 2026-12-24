@@ -1,128 +1,158 @@
-# Kratos Project Template
+# Jade · AI 健身教练
 
-A project template for creating new Kratos services with HTTP and gRPC
-transports, protobuf-first APIs, Wire dependency injection, OpenAPI generation,
-and a small CRUD example.
+Jade 是一个移动端优先的 AI 健身闭环应用：
 
-Use this repository as a starting point for a new service. The included sample
-resource is only reference code for API shape, layering, code generation, and
-testing. Replace it with your own domain model when creating a real project.
+**身体档案 → Eino 生成结构化训练计划 → 记录训练数据 → Agent 结合档案/计划/日志复盘 → 生成下一版计划**
 
-## Create a New Project
+技术栈：
 
-1. Copy or generate a repository from this template.
-2. Update the Go module path:
+- 后端：**Go 1.27 + Kratos + Eino ADK + Ent**
+- 前端：**React 19 + Vite 8 + Tailwind CSS 4 + Capacitor 8**
+- 本地存储：默认 **SQLite**，可通过环境变量切换 MySQL
 
-```bash
-go mod edit -module github.com/your-org/your-service
-```
+## 初版四张核心表
 
-3. Replace existing import paths that reference this template module.
-4. Rename the command, service metadata, and sample API package to match your
-   service.
-5. Replace the sample CRUD resource with your own resource.
-6. Regenerate code and verify the project:
+| 表 | 字段 | 说明 |
+| --- | --- | --- |
+| `user_profile` | `id`, `height_cm`, `weight_kg`, `goal`, `equipment`, `days_per_week` | 单用户身体档案，注入每次 Agent 对话和计划生成 |
+| `training_plans` | `id`, `name`, `status`, `plan_json`, `created_at` | Eino 结构化输出生成的周计划；新计划生成时旧计划自动归档 |
+| `workout_logs` | `id`, `plan_id`, `exercise`, `weight_kg`, `reps`, `rpe`, `logged_at` | 实际训练记录，进入 Agent 复盘上下文 |
+| `chat_messages` | `id`, `session_id`, `role`, `content`, `created_at` | 用户/教练对话历史 |
 
-```bash
-make all
-go test ./...
-```
+初版按**单用户本地应用**实现：不引入 `users`、鉴权或会话表；`user_profile.id` 保留，为后续接入账号体系留出位置。
 
-## What Is Included
-
-- Kratos HTTP and gRPC server setup.
-- Protobuf API definitions and generated Go code.
-- OpenAPI generation.
-- Wire-based dependency injection.
-- Layered `service`, `biz`, and `data` packages.
-- A lightweight in-memory repository for the sample resource.
-- Unit tests for the service layer.
-- Server-streaming and bidirectional-streaming examples.
-
-## Project Layout
+## 项目结构
 
 ```text
-api/                  Protobuf APIs and generated bindings
-cmd/                  Application entrypoints
-configs/              Local configuration
-internal/server/      HTTP and gRPC server construction
-internal/service/     Transport-facing service methods
-internal/biz/         Usecases, entities, errors, repository interfaces
-internal/data/        Repository implementations
-third_party/          Protobuf dependencies
-openapi.yaml          Generated OpenAPI document
+api/fitness/v1/              Fitness protobuf API（HTTP/SSE + gRPC）
+cmd/server/                  Kratos 入口与 Wire 注入
+configs/config.yaml          SQLite + AI Provider 配置
+internal/biz/                DO、Repo 接口、Usecase、Eino Agent 编排
+internal/data/               Ent PO、SQLite/MySQL Repo 实现
+internal/service/            DTO ↔ DO、SSE 流式适配
+internal/server/             HTTP/gRPC、CORS、健康检查
+web/                         React + Vite + Tailwind 移动端
+web/android/                 Capacitor Android 工程
 ```
 
-## API Template Practices
+## 核心闭环
 
-The sample CRUD API demonstrates common conventions for Kratos projects:
+1. 首次打开填写身体档案：身高、体重、目标、器械、每周训练天数。
+2. 点击「生成训练计划」调用 `GenerateTrainingPlan`，Eino 使用 JSON Schema 结构化输出并保存到 `training_plans`。
+3. 训练后在「记录」页写入动作、重量、次数、RPE，保存到 `workout_logs`。
+4. 「教练」页对话时，Usecase 读取档案、当前计划、最近 30 条训练记录和近 50 条消息，通过 Eino ADK `ChatModelAgent` 注入 System Prompt。
+5. 对话通过 HTTP SSE 增量返回并持久化。
+6. 再次生成计划时，最新训练日志与 RPE 会参与负荷决策，旧 active 计划自动归档。
 
-- Resource-oriented methods: create, get, list, update, delete.
-- HTTP annotations with `google.api.http`.
-- Required fields with `google.api.field_behavior`.
-- List requests with `page_size`, `page_token`, `filter`, and `order_by`.
-- Pagination with `go.einride.tech/aip/pagination`.
-- Partial updates with `google.protobuf.FieldMask` and `fieldmask.Update`.
-- Streaming RPC definitions for one-way and bidirectional streams.
+## 本地启动
 
-The in-memory data layer intentionally stays simple. It demonstrates flow across
-layers, but does not implement a full query engine. Real repositories can apply
-parsed filters and ordering in SQL, Ent, or another storage layer.
+### 1. 后端
 
-## Development Commands
-
-Install generators:
-
-```bash
-make init
-```
-
-Regenerate API bindings and OpenAPI:
-
-```bash
-make api
-```
-
-Regenerate config protobufs:
-
-```bash
-make config
-```
-
-Run all generation steps, Wire, and module cleanup:
-
-```bash
-make all
-```
-
-Build:
-
-```bash
-make build
-```
-
-Test:
-
-```bash
-go test ./...
-```
-
-## Run Locally
+默认配置使用 SQLite、无需额外数据库；未配置 AI Key 时自动使用确定性的本地演示模型，完整闭环仍可运行。
 
 ```bash
 go run ./cmd/server -conf ./configs
 ```
 
-Default local ports are configured in `configs/config.yaml`:
+- HTTP: `http://localhost:8000`
+- gRPC: `localhost:9000`
+- 健康检查: `GET /healthz`
 
-- HTTP: `0.0.0.0:8000`
-- gRPC: `0.0.0.0:9000`
-
-## Docker
+接入 OpenAI 兼容模型：
 
 ```bash
-docker build -t <your-image-name> .
-docker run --rm -p 8000:8000 -p 9000:9000 \
-  -v </path/to/your/configs>:/data/conf \
-  <your-image-name>
+KRATOS_AI_PROVIDER=openai \
+KRATOS_AI_API_KEY=sk-... \
+KRATOS_AI_BASE_URL=https://api.openai.com/v1 \
+KRATOS_AI_CHAT_MODEL=gpt-4o-mini \
+KRATOS_AI_PLAN_MODEL=gpt-4o-mini \
+go run ./cmd/server -conf ./configs
 ```
+
+`KRATOS_AI_PROVIDER` 支持：
+
+- `auto`：有 `KRATOS_AI_API_KEY` 用 OpenAI 兼容接口，否则用本地演示模型
+- `openai`：强制使用 OpenAI 兼容接口，可搭配本地/第三方 Base URL
+- `mock`：强制使用确定性的本地演示模型
+
+切换 MySQL：
+
+```bash
+KRATOS_DATABASE_DRIVER=mysql \
+KRATOS_DATABASE_SOURCE='user:password@tcp(127.0.0.1:3306)/jade?parseTime=True&charset=utf8mb4&loc=Local' \
+go run ./cmd/server -conf ./configs
+```
+
+> `configs/config.yaml` 不包含真实密钥。生产环境应关闭 `auto_migrate` 并使用独立迁移流程。
+
+### 2. 前端浏览器开发
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+打开 `http://localhost:5173`。Vite 会将 `/v1` 和 `/healthz` 代理到 `http://127.0.0.1:8000`。
+
+### 3. 测试与构建
+
+```bash
+go test ./...
+make build
+
+cd web
+npm run build
+```
+
+## Android / Capacitor
+
+项目已生成 `web/android` 工程。模拟器开发默认指向 `http://10.0.2.2:8000`（宿主机 Kratos）：
+
+```bash
+cd web
+VITE_API_BASE=http://10.0.2.2:8000 npm run build
+npx cap sync android
+npm run android:build
+```
+
+也可以在 Android Studio 中打开：
+
+```bash
+npx cap open android
+```
+
+注意：
+
+- `android:build` 需要本机已安装 Android SDK、JDK 和可用的 Gradle 环境。
+- `capacitor.config.ts` 为本地调试开启 `cleartext: true`。正式发布前必须改为 HTTPS API，并移除明文流量配置。
+- 真机调试需要在构建时把 `VITE_API_BASE` 指向电脑局域网地址，或在发布环境使用公网 HTTPS 域名。
+
+## 主要 API
+
+| Method | Path | 用途 |
+| --- | --- | --- |
+| `GET` | `/v1/fitness/profile` | 获取身体档案 |
+| `PUT` | `/v1/fitness/profile` | 首次创建或更新身体档案 |
+| `POST` | `/v1/fitness/plans/generate` | Eino 生成并激活新计划 |
+| `GET` | `/v1/fitness/plans` | 计划历史 |
+| `GET` | `/v1/fitness/plans/{id}` | 计划详情 |
+| `POST` | `/v1/fitness/workouts` | 新增训练记录 |
+| `GET` | `/v1/fitness/workouts` | 训练记录列表 |
+| `DELETE` | `/v1/fitness/workouts/{id}` | 删除训练记录 |
+| `GET` | `/v1/fitness/chat/messages` | 对话历史 |
+| `POST` | `/v1/fitness/chat/stream` | SSE 流式教练对话 |
+
+完整 OpenAPI 见 [`openapi.yaml`](./openapi.yaml)。
+
+## Eino 编排说明
+
+- 对话：`adk.NewChatModelAgent` + `adk.NewRunner(EnableStreaming: true)`，使用 Session Values 将用户档案、当前计划、近期训练记录注入 System Prompt。
+- 计划生成：独立的 Eino ChatModel，通过 OpenAI-compatible `response_format: json_schema` 获取结构化输出，再校验、保存并归档旧计划。
+- `biz` 只持有领域模型、Repo 接口和 Agent 边界；`data` 负责 Ent PO 与数据库实现；`service` 只做 DTO/DO 转换与 SSE 适配。
+
+## 当前边界
+
+- 单用户本地闭环，尚未接入登录、多用户隔离和云同步。
+- 尚未接入 Apple Health / Google Health Connect、推送提醒、图片/视频动作识别。
+- 生产发布前需要补充：鉴权、HTTPS、CORS 白名单、数据库迁移、可观测性、限流与隐私合规。
