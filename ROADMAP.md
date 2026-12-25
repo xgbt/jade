@@ -42,7 +42,9 @@
    避免 2C 服务器再维护一套数据库。
 6. **SQLite 与 PostgreSQL 分工明确**：SQLite 继续服务本地轻量开发和无需 RAG 的单元测试；
    RAG 集成测试、离线入库和远程 Demo 一律使用 PostgreSQL。不要用 SQLite mock 假测
-   `vector`、`tsvector` 或 JSONB 查询。
+   `vector`、`tsvector` 或 JSONB 查询。`internal/data` 的 repo 实现后续切换到 PostgreSQL：
+   只改 data 层实现、迁移与配置，`biz` 的 Repo 接口与 DO 不动；repo 行为用 driver
+   无关的契约测试锁定，SQLite 先行、PG 复用同一套用例。
 7. **契约先于实现**：`BAAI/bge-m3`、向量维度、归一化方式、距离算子、chunker 版本、
    元数据词表和 `kb_version` 必须由 Python 写入端和 Go 查询端共同验证。
 8. **不造指标**：Recall@5、MRR、Faithfulness 必须来自固定版本黄金集和可复现实验；
@@ -382,11 +384,17 @@ Python 知识库仓库负责在发布前执行 `kb` schema 迁移和版本切换
 
 - `Makefile` 增加 `verify`，串联 `go test ./...`、关键构建和前端构建。
 - 补 service 测试：SSE 的 delta/final/error 帧、DTO ↔ DO 转换、非法输入。
-- 增加 usecase 级 SQLite 集成测试：档案 → 生成计划 → 记一条训练 → 对话 → 再生成计划。
+- 补 biz/usecase 测试：用 fake repo 覆盖档案 → 生成计划 → 记一条训练 → 对话 → 再生成计划，
+  不把业务用例测试绑在 SQLite 上。
+- 补 repo 契约测试骨架：同一套 CRUD/分页/过滤/排序/错误映射用例按 driver 参数化，
+  先在 SQLite 上跑；data 层之后切 PostgreSQL 时同一套用例直接复用。
+- 守住 storage 边界：`biz` 只依赖 `Repo` 接口与 DO，`ent` 类型与 SQL 只出现在
+  `internal/data`；避免 SQLite 专有语法（upsert、序列、时间/布尔存取差异），为切 PG 留缝。
 - `ChatView` 加 `AbortController`；断流或缺少 `done` 时回滚乐观消息并重载历史。
 - 跑一次真实 DeepSeek 对话/计划生成冒烟并写入 README 验证清单。
 
-验收：`make verify` 通过；mock 闭环可走通；真实模型冒烟通过；错误不留下假 assistant 消息。
+验收：`make verify` 通过；mock 闭环可走通；真实模型冒烟通过；错误不留下假 assistant 消息；
+repo 契约测试在 SQLite 上通过且用例不依赖具体 driver。
 
 ### M1 动作库与计划校验
 
@@ -445,7 +453,7 @@ Python 知识库仓库负责在发布前执行 `kb` schema 迁移和版本切换
 
 | 迭代 | 内容 | 涉及位置 | 完成标准 |
 | --- | --- | --- | --- |
-| 1 | M0 安全网 + KB 契约落表 | `Makefile`、Go tests、`jade-kb/schema/` | `make verify` 可用；KB 四表迁移与契约测试通过 |
+| 1 | M0 安全网 + KB 契约落表 | `Makefile`、Go tests、`internal/data`、`jade-kb/schema/` | `make verify` 可用；repo 契约测试骨架通过；KB 四表迁移与契约测试通过 |
 | 2 | Python 解析与幂等入库最小闭环 | `jade-kb/ingest/`、`jade-kb/db/`、10 篇样本 | 同一文档重跑不增行；chunk 层级/表格保留；1024 维向量落库 |
 | 3 | 50–100 篇语料 + 30–50 条黄金集 | `jade-kb/golden/`、来源 manifest、导入报告 | 语料覆盖与版权记录完整；黄金 ID 无悬空；三种检索可冒烟 |
 | 4 | Go 只读 KB repo + 混合检索/RRF/Rerank | `internal/biz`、`internal/data`、`internal/service` | 同一 `kb_version` 内混合召回；Rerank 降级可测；返回结构化引用 |
