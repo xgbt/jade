@@ -4,7 +4,6 @@ package fitness.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
@@ -15,14 +14,14 @@ option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
 service FitnessService {
   // GetProfile returns the current profile. Returns NOT_FOUND before
   // onboarding.
-  rpc GetProfile(GetProfileRequest) returns (UserProfile) {
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/profile"
     };
   }
 
   // SaveProfile creates the profile on first use and updates it afterwards.
-  rpc SaveProfile(SaveProfileRequest) returns (UserProfile) {
+  rpc SaveProfile(SaveProfileRequest) returns (SaveProfileResponse) {
     option (google.api.http) = {
       put: "/v1/fitness/profile"
       body: "profile"
@@ -32,7 +31,7 @@ service FitnessService {
   // GenerateTrainingPlan asks Eino for a structured plan based on the current
   // profile and recent workout logs, archives the previous active plan, and
   // stores the new plan as active.
-  rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (TrainingPlan) {
+  rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (GenerateTrainingPlanResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/plans/generate"
       body: "*"
@@ -40,21 +39,21 @@ service FitnessService {
   }
 
   // ListTrainingPlans returns plans newest first.
-  rpc ListTrainingPlans(ListTrainingPlansRequest) returns (TrainingPlanSet) {
+  rpc ListTrainingPlans(ListTrainingPlansRequest) returns (ListTrainingPlansResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/plans"
     };
   }
 
   // GetTrainingPlan returns a plan by id.
-  rpc GetTrainingPlan(GetTrainingPlanRequest) returns (TrainingPlan) {
+  rpc GetTrainingPlan(GetTrainingPlanRequest) returns (GetTrainingPlanResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/plans/{id}"
     };
   }
 
   // CreateWorkoutLog records one exercise set for a training plan.
-  rpc CreateWorkoutLog(CreateWorkoutLogRequest) returns (WorkoutLog) {
+  rpc CreateWorkoutLog(CreateWorkoutLogRequest) returns (CreateWorkoutLogResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/workouts"
       body: "log"
@@ -63,14 +62,14 @@ service FitnessService {
 
   // ListWorkoutLogs returns workout logs newest first. An optional plan_id
   // narrows the result to one plan.
-  rpc ListWorkoutLogs(ListWorkoutLogsRequest) returns (WorkoutLogSet) {
+  rpc ListWorkoutLogs(ListWorkoutLogsRequest) returns (ListWorkoutLogsResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/workouts"
     };
   }
 
   // DeleteWorkoutLog removes an incorrect workout record.
-  rpc DeleteWorkoutLog(DeleteWorkoutLogRequest) returns (google.protobuf.Empty) {
+  rpc DeleteWorkoutLog(DeleteWorkoutLogRequest) returns (DeleteWorkoutLogResponse) {
     option (google.api.http) = {
       delete: "/v1/fitness/workouts/{id}"
     };
@@ -78,7 +77,7 @@ service FitnessService {
 
   // ListChatMessages returns persisted conversation history in chronological
   // order.
-  rpc ListChatMessages(ListChatMessagesRequest) returns (ChatMessageSet) {
+  rpc ListChatMessages(ListChatMessagesRequest) returns (ListChatMessagesResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/chat/messages"
     };
@@ -86,7 +85,7 @@ service FitnessService {
 
   // SendChatMessage persists the user message, runs the profile-aware Eino
   // agent, streams assistant deltas over SSE, and persists the final reply.
-  rpc SendChatMessage(SendChatMessageRequest) returns (stream ChatEvent) {
+  rpc SendChatMessage(SendChatMessageRequest) returns (stream SendChatMessageResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/chat/stream"
       body: "*"
@@ -155,17 +154,29 @@ message ChatMessage {
 
 message GetProfileRequest {}
 
+message GetProfileResponse {
+  UserProfile profile = 1;
+}
+
 message SaveProfileRequest {
   UserProfile profile = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+message SaveProfileResponse {
+  UserProfile profile = 1;
+}
+
 message GenerateTrainingPlanRequest {}
+
+message GenerateTrainingPlanResponse {
+  TrainingPlan plan = 1;
+}
 
 message ListTrainingPlansRequest {
   int32 page_size = 1;
 }
 
-message TrainingPlanSet {
+message ListTrainingPlansResponse {
   repeated TrainingPlan plans = 1;
 }
 
@@ -173,8 +184,16 @@ message GetTrainingPlanRequest {
   string id = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+message GetTrainingPlanResponse {
+  TrainingPlan plan = 1;
+}
+
 message CreateWorkoutLogRequest {
   WorkoutLog log = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreateWorkoutLogResponse {
+  WorkoutLog log = 1;
 }
 
 message ListWorkoutLogsRequest {
@@ -182,7 +201,7 @@ message ListWorkoutLogsRequest {
   string plan_id = 2;
 }
 
-message WorkoutLogSet {
+message ListWorkoutLogsResponse {
   repeated WorkoutLog logs = 1;
 }
 
@@ -190,12 +209,14 @@ message DeleteWorkoutLogRequest {
   string id = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+message DeleteWorkoutLogResponse {}
+
 message ListChatMessagesRequest {
   string session_id = 1;
   int32 page_size = 2;
 }
 
-message ChatMessageSet {
+message ListChatMessagesResponse {
   repeated ChatMessage messages = 1;
 }
 
@@ -204,7 +225,7 @@ message SendChatMessageRequest {
   string content = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-message ChatEvent {
+message SendChatMessageResponse {
   string delta = 1;
   ChatMessage message = 2;
   bool done = 3;

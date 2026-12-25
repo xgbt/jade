@@ -34,7 +34,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.ChatMessageSet'
+                                $ref: '#/components/schemas/fitness.v1.ListChatMessagesResponse'
     /v1/fitness/chat/stream:
         post:
             tags:
@@ -55,7 +55,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.ChatEvent'
+                                $ref: '#/components/schemas/fitness.v1.SendChatMessageResponse'
     /v1/fitness/plans:
         get:
             tags:
@@ -74,7 +74,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.TrainingPlanSet'
+                                $ref: '#/components/schemas/fitness.v1.ListTrainingPlansResponse'
     /v1/fitness/plans/generate:
         post:
             tags:
@@ -96,7 +96,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.TrainingPlan'
+                                $ref: '#/components/schemas/fitness.v1.GenerateTrainingPlanResponse'
     /v1/fitness/plans/{id}:
         get:
             tags:
@@ -115,7 +115,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.TrainingPlan'
+                                $ref: '#/components/schemas/fitness.v1.GetTrainingPlanResponse'
     /v1/fitness/profile:
         get:
             tags:
@@ -130,7 +130,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.UserProfile'
+                                $ref: '#/components/schemas/fitness.v1.GetProfileResponse'
         put:
             tags:
                 - FitnessService
@@ -148,7 +148,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.UserProfile'
+                                $ref: '#/components/schemas/fitness.v1.SaveProfileResponse'
     /v1/fitness/workouts:
         get:
             tags:
@@ -173,7 +173,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.WorkoutLogSet'
+                                $ref: '#/components/schemas/fitness.v1.ListWorkoutLogsResponse'
         post:
             tags:
                 - FitnessService
@@ -191,7 +191,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/fitness.v1.WorkoutLog'
+                                $ref: '#/components/schemas/fitness.v1.CreateWorkoutLogResponse'
     /v1/fitness/workouts/{id}:
         delete:
             tags:
@@ -207,18 +207,12 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/fitness.v1.DeleteWorkoutLogResponse'
 components:
     schemas:
-        fitness.v1.ChatEvent:
-            type: object
-            properties:
-                delta:
-                    type: string
-                message:
-                    $ref: '#/components/schemas/fitness.v1.ChatMessage'
-                done:
-                    type: boolean
         fitness.v1.ChatMessage:
             type: object
             properties:
@@ -234,16 +228,58 @@ components:
                 createdAt:
                     type: string
                     format: date-time
-        fitness.v1.ChatMessageSet:
+        fitness.v1.CreateWorkoutLogResponse:
+            type: object
+            properties:
+                log:
+                    $ref: '#/components/schemas/fitness.v1.WorkoutLog'
+        fitness.v1.DeleteWorkoutLogResponse:
+            type: object
+            properties: {}
+        fitness.v1.GenerateTrainingPlanRequest:
+            type: object
+            properties: {}
+        fitness.v1.GenerateTrainingPlanResponse:
+            type: object
+            properties:
+                plan:
+                    $ref: '#/components/schemas/fitness.v1.TrainingPlan'
+        fitness.v1.GetProfileResponse:
+            type: object
+            properties:
+                profile:
+                    $ref: '#/components/schemas/fitness.v1.UserProfile'
+        fitness.v1.GetTrainingPlanResponse:
+            type: object
+            properties:
+                plan:
+                    $ref: '#/components/schemas/fitness.v1.TrainingPlan'
+        fitness.v1.ListChatMessagesResponse:
             type: object
             properties:
                 messages:
                     type: array
                     items:
                         $ref: '#/components/schemas/fitness.v1.ChatMessage'
-        fitness.v1.GenerateTrainingPlanRequest:
+        fitness.v1.ListTrainingPlansResponse:
             type: object
-            properties: {}
+            properties:
+                plans:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/fitness.v1.TrainingPlan'
+        fitness.v1.ListWorkoutLogsResponse:
+            type: object
+            properties:
+                logs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/fitness.v1.WorkoutLog'
+        fitness.v1.SaveProfileResponse:
+            type: object
+            properties:
+                profile:
+                    $ref: '#/components/schemas/fitness.v1.UserProfile'
         fitness.v1.SendChatMessageRequest:
             required:
                 - content
@@ -253,6 +289,15 @@ components:
                     type: string
                 content:
                     type: string
+        fitness.v1.SendChatMessageResponse:
+            type: object
+            properties:
+                delta:
+                    type: string
+                message:
+                    $ref: '#/components/schemas/fitness.v1.ChatMessage'
+                done:
+                    type: boolean
         fitness.v1.TrainingPlan:
             type: object
             properties:
@@ -306,13 +351,6 @@ components:
                     format: double
                 notes:
                     type: string
-        fitness.v1.TrainingPlanSet:
-            type: object
-            properties:
-                plans:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/fitness.v1.TrainingPlan'
         fitness.v1.UserProfile:
             required:
                 - heightCm
@@ -363,12 +401,5 @@ components:
                 loggedAt:
                     type: string
                     format: date-time
-        fitness.v1.WorkoutLogSet:
-            type: object
-            properties:
-                logs:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/fitness.v1.WorkoutLog'
 tags:
     - name: FitnessService

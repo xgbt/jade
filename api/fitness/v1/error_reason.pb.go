@@ -24,43 +24,43 @@ const (
 type ErrorReason int32
 
 const (
-	ErrorReason_FITNESS_UNSPECIFIED    ErrorReason = 0
-	ErrorReason_PROFILE_NOT_FOUND      ErrorReason = 1
-	ErrorReason_PROFILE_INVALID        ErrorReason = 2
-	ErrorReason_PLAN_NOT_FOUND         ErrorReason = 3
-	ErrorReason_PLAN_INVALID           ErrorReason = 4
-	ErrorReason_PLAN_GENERATION_FAILED ErrorReason = 5
-	ErrorReason_WORKOUT_NOT_FOUND      ErrorReason = 6
-	ErrorReason_WORKOUT_INVALID        ErrorReason = 7
-	ErrorReason_CHAT_INVALID           ErrorReason = 8
-	ErrorReason_CHAT_FAILED            ErrorReason = 9
+	ErrorReason_ERROR_REASON_UNSPECIFIED            ErrorReason = 0
+	ErrorReason_ERROR_REASON_PROFILE_NOT_FOUND      ErrorReason = 1
+	ErrorReason_ERROR_REASON_PROFILE_INVALID        ErrorReason = 2
+	ErrorReason_ERROR_REASON_PLAN_NOT_FOUND         ErrorReason = 3
+	ErrorReason_ERROR_REASON_PLAN_INVALID           ErrorReason = 4
+	ErrorReason_ERROR_REASON_PLAN_GENERATION_FAILED ErrorReason = 5
+	ErrorReason_ERROR_REASON_WORKOUT_NOT_FOUND      ErrorReason = 6
+	ErrorReason_ERROR_REASON_WORKOUT_INVALID        ErrorReason = 7
+	ErrorReason_ERROR_REASON_CHAT_INVALID           ErrorReason = 8
+	ErrorReason_ERROR_REASON_CHAT_FAILED            ErrorReason = 9
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "FITNESS_UNSPECIFIED",
-		1: "PROFILE_NOT_FOUND",
-		2: "PROFILE_INVALID",
-		3: "PLAN_NOT_FOUND",
-		4: "PLAN_INVALID",
-		5: "PLAN_GENERATION_FAILED",
-		6: "WORKOUT_NOT_FOUND",
-		7: "WORKOUT_INVALID",
-		8: "CHAT_INVALID",
-		9: "CHAT_FAILED",
+		0: "ERROR_REASON_UNSPECIFIED",
+		1: "ERROR_REASON_PROFILE_NOT_FOUND",
+		2: "ERROR_REASON_PROFILE_INVALID",
+		3: "ERROR_REASON_PLAN_NOT_FOUND",
+		4: "ERROR_REASON_PLAN_INVALID",
+		5: "ERROR_REASON_PLAN_GENERATION_FAILED",
+		6: "ERROR_REASON_WORKOUT_NOT_FOUND",
+		7: "ERROR_REASON_WORKOUT_INVALID",
+		8: "ERROR_REASON_CHAT_INVALID",
+		9: "ERROR_REASON_CHAT_FAILED",
 	}
 	ErrorReason_value = map[string]int32{
-		"FITNESS_UNSPECIFIED":    0,
-		"PROFILE_NOT_FOUND":      1,
-		"PROFILE_INVALID":        2,
-		"PLAN_NOT_FOUND":         3,
-		"PLAN_INVALID":           4,
-		"PLAN_GENERATION_FAILED": 5,
-		"WORKOUT_NOT_FOUND":      6,
-		"WORKOUT_INVALID":        7,
-		"CHAT_INVALID":           8,
-		"CHAT_FAILED":            9,
+		"ERROR_REASON_UNSPECIFIED":            0,
+		"ERROR_REASON_PROFILE_NOT_FOUND":      1,
+		"ERROR_REASON_PROFILE_INVALID":        2,
+		"ERROR_REASON_PLAN_NOT_FOUND":         3,
+		"ERROR_REASON_PLAN_INVALID":           4,
+		"ERROR_REASON_PLAN_GENERATION_FAILED": 5,
+		"ERROR_REASON_WORKOUT_NOT_FOUND":      6,
+		"ERROR_REASON_WORKOUT_INVALID":        7,
+		"ERROR_REASON_CHAT_INVALID":           8,
+		"ERROR_REASON_CHAT_FAILED":            9,
 	}
 )
 
@@ -96,18 +96,18 @@ var File_fitness_v1_error_reason_proto protoreflect.FileDescriptor
 const file_fitness_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
 	"\x1dfitness/v1/error_reason.proto\x12\n" +
-	"fitness.v1*\xe3\x01\n" +
-	"\vErrorReason\x12\x17\n" +
-	"\x13FITNESS_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11PROFILE_NOT_FOUND\x10\x01\x12\x13\n" +
-	"\x0fPROFILE_INVALID\x10\x02\x12\x12\n" +
-	"\x0ePLAN_NOT_FOUND\x10\x03\x12\x10\n" +
-	"\fPLAN_INVALID\x10\x04\x12\x1a\n" +
-	"\x16PLAN_GENERATION_FAILED\x10\x05\x12\x15\n" +
-	"\x11WORKOUT_NOT_FOUND\x10\x06\x12\x13\n" +
-	"\x0fWORKOUT_INVALID\x10\a\x12\x10\n" +
-	"\fCHAT_INVALID\x10\b\x12\x0f\n" +
-	"\vCHAT_FAILED\x10\tB(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
+	"fitness.v1*\xdd\x02\n" +
+	"\vErrorReason\x12\x1c\n" +
+	"\x18ERROR_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eERROR_REASON_PROFILE_NOT_FOUND\x10\x01\x12 \n" +
+	"\x1cERROR_REASON_PROFILE_INVALID\x10\x02\x12\x1f\n" +
+	"\x1bERROR_REASON_PLAN_NOT_FOUND\x10\x03\x12\x1d\n" +
+	"\x19ERROR_REASON_PLAN_INVALID\x10\x04\x12'\n" +
+	"#ERROR_REASON_PLAN_GENERATION_FAILED\x10\x05\x12\"\n" +
+	"\x1eERROR_REASON_WORKOUT_NOT_FOUND\x10\x06\x12 \n" +
+	"\x1cERROR_REASON_WORKOUT_INVALID\x10\a\x12\x1d\n" +
+	"\x19ERROR_REASON_CHAT_INVALID\x10\b\x12\x1c\n" +
+	"\x18ERROR_REASON_CHAT_FAILED\x10\tB(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_error_reason_proto_rawDescOnce sync.Once

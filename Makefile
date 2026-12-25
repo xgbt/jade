@@ -79,3 +79,10 @@ android-sync:
 # build debug Android APK (requires JDK + Android SDK)
 android-build:
 	cd web && npm run android:build
+
+.PHONY: verify
+# run the full verification: Go tests, Go build and the web build
+verify:
+	go test ./...
+	$(MAKE) build
+	$(MAKE) web-build

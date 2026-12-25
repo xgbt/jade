@@ -97,12 +97,31 @@ npm run dev
 ### 3. 测试与构建
 
 ```bash
-go test ./...
-make build
-
-cd web
-npm run build
+make verify
 ```
+
+`make verify` 串联 `go test ./...`、`go build ./...`（输出到 `bin/`）和前端 `npm run build`。
+
+- 默认 SQLite 上运行 repo 契约测试（`internal/data/contract_test.go`）；设置 `JADE_TEST_PG_DSN` 后，同一套用例也会对 PostgreSQL 运行（切 PG 前需先在 `internal/data` 注册 PG 驱动）。
+- `internal/service` 测试用 fake usecase 覆盖 DTO↔DO 转换、非法输入和 SSE `delta` / `final` 帧；`internal/biz` 测试用 fake repo 覆盖档案 → 计划 → 训练记录 → 对话 → 再生成计划闭环及各类校验错误。
+- 前端 `ChatView` 在断流、缺少 `done` 帧或用户停止生成时回滚乐观消息并重新拉取服务端历史。
+
+### 4. 验证清单
+
+- `make verify` 通过（Go 测试、Go 构建、前端构建）。
+- mock 闭环：不配置 `KRATOS_AI_API_KEY` 启动 `go run ./cmd/server -conf ./configs`，依次完成 保存档案 → 生成计划 → 记录训练 → 对话 → 再生成计划。
+- 真实 DeepSeek 冒烟（需自备 Key）：
+
+```bash
+KRATOS_AI_PROVIDER=deepseek KRATOS_AI_API_KEY=sk-... go run ./cmd/server -conf ./configs
+curl -N -X POST http://localhost:8000/v1/fitness/chat/stream \
+  -H 'Content-Type: application/json' \
+  -d '{"session_id":"default","content":"复盘我的最近训练，给出下周建议"}'
+curl -X POST http://localhost:8000/v1/fitness/plans/generate \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+通过标准：SSE 依次返回 `delta` 帧并以带 `"done":true` 的 `message` 帧结束；计划接口返回结构化计划且旧计划被归档。未配置 Key 时该项保持待验证。
 
 ## Android / Capacitor
 

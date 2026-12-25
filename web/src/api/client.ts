@@ -63,7 +63,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function getProfile(): Promise<UserProfile | null> {
   try {
-    return await request<UserProfile>('/v1/fitness/profile')
+    const data = await request<{ profile?: UserProfile }>('/v1/fitness/profile')
+    return data.profile ?? null
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null
@@ -72,11 +73,15 @@ export async function getProfile(): Promise<UserProfile | null> {
   }
 }
 
-export function saveProfile(profile: UserProfile): Promise<UserProfile> {
-  return request<UserProfile>('/v1/fitness/profile', {
+export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
+  const data = await request<{ profile?: UserProfile }>('/v1/fitness/profile', {
     method: 'PUT',
     body: JSON.stringify(profile),
   })
+  if (!data.profile) {
+    throw new ApiError(502, '服务端未返回身体档案')
+  }
+  return data.profile
 }
 
 export async function listTrainingPlans(): Promise<TrainingPlan[]> {
@@ -84,11 +89,15 @@ export async function listTrainingPlans(): Promise<TrainingPlan[]> {
   return data.plans ?? []
 }
 
-export function generateTrainingPlan(): Promise<TrainingPlan> {
-  return request<TrainingPlan>('/v1/fitness/plans/generate', {
+export async function generateTrainingPlan(): Promise<TrainingPlan> {
+  const data = await request<{ plan?: TrainingPlan }>('/v1/fitness/plans/generate', {
     method: 'POST',
     body: JSON.stringify({}),
   })
+  if (!data.plan) {
+    throw new ApiError(502, '服务端未返回训练计划')
+  }
+  return data.plan
 }
 
 export async function listWorkoutLogs(): Promise<WorkoutLog[]> {
@@ -96,17 +105,21 @@ export async function listWorkoutLogs(): Promise<WorkoutLog[]> {
   return data.logs ?? []
 }
 
-export function createWorkoutLog(log: {
+export async function createWorkoutLog(log: {
   plan_id: string
   exercise: string
   weight_kg: number
   reps: number
   rpe: number
 }): Promise<WorkoutLog> {
-  return request<WorkoutLog>('/v1/fitness/workouts', {
+  const data = await request<{ log?: WorkoutLog }>('/v1/fitness/workouts', {
     method: 'POST',
     body: JSON.stringify(log),
   })
+  if (!data.log) {
+    throw new ApiError(502, '服务端未返回训练记录')
+  }
+  return data.log
 }
 
 export function deleteWorkoutLog(id: string): Promise<void> {
@@ -147,6 +160,7 @@ export async function streamChatMessage(
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  let sawDone = false
 
   const dispatch = (block: string) => {
     let eventName = 'message'
@@ -162,8 +176,16 @@ export async function streamChatMessage(
     if (dataLines.length === 0) return
     const rawData = dataLines.join('\n')
     const parsed = JSON.parse(rawData) as ChatEvent & ApiErrorPayload
-    if (eventName === 'error' || (parsed.code && !parsed.message?.includes('助手'))) {
-      throw new ApiError(Number(parsed.code) || 500, parsed.message || 'AI 教练回复失败', parsed.reason || '')
+    if (eventName === 'error') {
+      throw new ApiError(
+        Number(parsed.code) || 500,
+        parsed.message || 'AI 教练回复失败',
+        parsed.reason || '',
+        parsed,
+      )
+    }
+    if (parsed.done) {
+      sawDone = true
     }
     onEvent(parsed)
   }
@@ -185,6 +207,12 @@ export async function streamChatMessage(
     if (buffer.trim()) dispatch(buffer)
   } finally {
     reader.releaseLock()
+  }
+
+  // A stream that ends without the final { done: true } frame was cut off.
+  // Callers must treat the partial reply as failed and resync with history.
+  if (!sawDone) {
+    throw new ApiError(502, '连接中断，回复未完成，请重试')
   }
 }
 

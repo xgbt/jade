@@ -25,15 +25,15 @@ const (
 )
 
 var (
-	ErrProfileNotFound = errors.NotFound(v1.ErrorReason_PROFILE_NOT_FOUND.String(), "尚未创建身体档案")
-	ErrProfileInvalid  = errors.BadRequest(v1.ErrorReason_PROFILE_INVALID.String(), "身体档案参数无效")
-	ErrPlanNotFound    = errors.NotFound(v1.ErrorReason_PLAN_NOT_FOUND.String(), "训练计划不存在")
-	ErrPlanInvalid     = errors.BadRequest(v1.ErrorReason_PLAN_INVALID.String(), "训练计划参数无效")
-	ErrPlanGeneration  = errors.InternalServer(v1.ErrorReason_PLAN_GENERATION_FAILED.String(), "生成训练计划失败")
-	ErrWorkoutNotFound = errors.NotFound(v1.ErrorReason_WORKOUT_NOT_FOUND.String(), "训练记录不存在")
-	ErrWorkoutInvalid  = errors.BadRequest(v1.ErrorReason_WORKOUT_INVALID.String(), "训练记录参数无效")
-	ErrChatInvalid     = errors.BadRequest(v1.ErrorReason_CHAT_INVALID.String(), "对话消息无效")
-	ErrChatFailed      = errors.InternalServer(v1.ErrorReason_CHAT_FAILED.String(), "AI 教练暂时无法回复")
+	ErrProfileNotFound = errors.NotFound(v1.ErrorReason_ERROR_REASON_PROFILE_NOT_FOUND.String(), "尚未创建身体档案")
+	ErrProfileInvalid  = errors.BadRequest(v1.ErrorReason_ERROR_REASON_PROFILE_INVALID.String(), "身体档案参数无效")
+	ErrPlanNotFound    = errors.NotFound(v1.ErrorReason_ERROR_REASON_PLAN_NOT_FOUND.String(), "训练计划不存在")
+	ErrPlanInvalid     = errors.BadRequest(v1.ErrorReason_ERROR_REASON_PLAN_INVALID.String(), "训练计划参数无效")
+	ErrPlanGeneration  = errors.InternalServer(v1.ErrorReason_ERROR_REASON_PLAN_GENERATION_FAILED.String(), "生成训练计划失败")
+	ErrWorkoutNotFound = errors.NotFound(v1.ErrorReason_ERROR_REASON_WORKOUT_NOT_FOUND.String(), "训练记录不存在")
+	ErrWorkoutInvalid  = errors.BadRequest(v1.ErrorReason_ERROR_REASON_WORKOUT_INVALID.String(), "训练记录参数无效")
+	ErrChatInvalid     = errors.BadRequest(v1.ErrorReason_ERROR_REASON_CHAT_INVALID.String(), "对话消息无效")
+	ErrChatFailed      = errors.InternalServer(v1.ErrorReason_ERROR_REASON_CHAT_FAILED.String(), "AI 教练暂时无法回复")
 )
 
 // UserProfile is the user's fitness profile injected into every Agent prompt.

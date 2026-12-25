@@ -37,12 +37,20 @@ export function ChatView({
   const [streaming, setStreaming] = useState('')
   const [error, setError] = useState('')
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const controllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const node = scrollRef.current
     if (!node) return
     node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' })
   }, [messages, streaming, sending])
+
+  // Abort an in-flight stream when the view unmounts.
+  useEffect(() => {
+    return () => {
+      controllerRef.current?.abort()
+    }
+  }, [])
 
   const send = async (rawText?: string) => {
     const content = (rawText ?? input).trim()
@@ -63,38 +71,45 @@ export function ChatView({
     }
     setMessages((current) => [...current, optimisticUser])
 
+    const controller = new AbortController()
+    controllerRef.current = controller
+
     let fullReply = ''
     let finalMessage: ChatMessage | undefined
     try {
-      await streamChatMessage(SESSION_ID, content, (event: ChatEvent) => {
-        if (event.delta) {
-          fullReply += event.delta
-          setStreaming(fullReply)
-        }
-        if (event.message) {
-          finalMessage = event.message
-        }
-      })
+      await streamChatMessage(
+        SESSION_ID,
+        content,
+        (event: ChatEvent) => {
+          if (event.delta) {
+            fullReply += event.delta
+            setStreaming(fullReply)
+          }
+          if (event.done && event.message) {
+            finalMessage = event.message
+          }
+        },
+        controller.signal,
+      )
 
-      if (finalMessage) {
-        setMessages((current) => [...current, finalMessage as ChatMessage])
-      } else if (fullReply.trim()) {
-        setMessages((current) => [
-          ...current,
-          {
-            id: `local-assistant-${Date.now()}`,
-            session_id: SESSION_ID,
-            role: 'assistant',
-            content: fullReply.trim(),
-            created_at: new Date().toISOString(),
-            optimistic: true,
-          },
-        ])
+      if (!finalMessage) {
+        throw new Error('回复未完成，请重试')
       }
+      setMessages((current) => [...current, finalMessage as ChatMessage])
     } catch (sendError) {
-      setError(describeError(sendError))
+      // Roll back optimistic bubbles and resync with server history. A cut
+      // stream or a missing done frame must never leave a fake reply behind.
+      setMessages((current) => current.filter((message) => !message.optimistic))
+      if (sendError instanceof DOMException && sendError.name === 'AbortError') {
+        setError('已停止生成')
+      } else {
+        setError(describeError(sendError))
+      }
       await onReloadMessages()
     } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null
+      }
       setStreaming('')
       setSending(false)
     }
@@ -238,14 +253,25 @@ export function ChatView({
             placeholder="告诉教练你的训练感受…"
             className="field max-h-28 min-h-[46px] flex-1 resize-none rounded-2xl py-3 leading-5"
           />
-          <button
-            type="submit"
-            disabled={sending || !input.trim()}
-            aria-label="发送消息"
-            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-jade-700 text-white shadow-[0_8px_20px_rgba(25,86,58,.23)] transition enabled:hover:bg-jade-800 disabled:cursor-not-allowed disabled:bg-jade-200"
-          >
-            <SendIcon className="h-5 w-5" />
-          </button>
+          {sending ? (
+            <button
+              type="button"
+              onClick={() => controllerRef.current?.abort()}
+              aria-label="停止生成"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-jade-100 text-jade-800 transition hover:bg-jade-200"
+            >
+              <span className="block h-3 w-3 rounded-[2px] bg-current" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              aria-label="发送消息"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-jade-700 text-white shadow-[0_8px_20px_rgba(25,86,58,.23)] transition enabled:hover:bg-jade-800 disabled:cursor-not-allowed disabled:bg-jade-200"
+            >
+              <SendIcon className="h-5 w-5" />
+            </button>
+          )}
         </form>
       </div>
     </div>

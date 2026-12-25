@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -42,30 +41,30 @@ const (
 type FitnessServiceClient interface {
 	// GetProfile returns the current profile. Returns NOT_FOUND before
 	// onboarding.
-	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*UserProfile, error)
+	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
 	// SaveProfile creates the profile on first use and updates it afterwards.
-	SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...grpc.CallOption) (*UserProfile, error)
+	SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...grpc.CallOption) (*SaveProfileResponse, error)
 	// GenerateTrainingPlan asks Eino for a structured plan based on the current
 	// profile and recent workout logs, archives the previous active plan, and
 	// stores the new plan as active.
-	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*TrainingPlan, error)
+	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error)
 	// ListTrainingPlans returns plans newest first.
-	ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*TrainingPlanSet, error)
+	ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*ListTrainingPlansResponse, error)
 	// GetTrainingPlan returns a plan by id.
-	GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*TrainingPlan, error)
+	GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*GetTrainingPlanResponse, error)
 	// CreateWorkoutLog records one exercise set for a training plan.
-	CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*WorkoutLog, error)
+	CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error)
 	// ListWorkoutLogs returns workout logs newest first. An optional plan_id
 	// narrows the result to one plan.
-	ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...grpc.CallOption) (*WorkoutLogSet, error)
+	ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...grpc.CallOption) (*ListWorkoutLogsResponse, error)
 	// DeleteWorkoutLog removes an incorrect workout record.
-	DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...grpc.CallOption) (*DeleteWorkoutLogResponse, error)
 	// ListChatMessages returns persisted conversation history in chronological
 	// order.
-	ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ChatMessageSet, error)
+	ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error)
 	// SendChatMessage persists the user message, runs the profile-aware Eino
 	// agent, streams assistant deltas over SSE, and persists the final reply.
-	SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ChatEvent], error)
+	SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error)
 }
 
 type fitnessServiceClient struct {
@@ -76,9 +75,9 @@ func NewFitnessServiceClient(cc grpc.ClientConnInterface) FitnessServiceClient {
 	return &fitnessServiceClient{cc}
 }
 
-func (c *fitnessServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*UserProfile, error) {
+func (c *fitnessServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserProfile)
+	out := new(GetProfileResponse)
 	err := c.cc.Invoke(ctx, FitnessService_GetProfile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -86,9 +85,9 @@ func (c *fitnessServiceClient) GetProfile(ctx context.Context, in *GetProfileReq
 	return out, nil
 }
 
-func (c *fitnessServiceClient) SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...grpc.CallOption) (*UserProfile, error) {
+func (c *fitnessServiceClient) SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...grpc.CallOption) (*SaveProfileResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserProfile)
+	out := new(SaveProfileResponse)
 	err := c.cc.Invoke(ctx, FitnessService_SaveProfile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -96,9 +95,9 @@ func (c *fitnessServiceClient) SaveProfile(ctx context.Context, in *SaveProfileR
 	return out, nil
 }
 
-func (c *fitnessServiceClient) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*TrainingPlan, error) {
+func (c *fitnessServiceClient) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TrainingPlan)
+	out := new(GenerateTrainingPlanResponse)
 	err := c.cc.Invoke(ctx, FitnessService_GenerateTrainingPlan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -106,9 +105,9 @@ func (c *fitnessServiceClient) GenerateTrainingPlan(ctx context.Context, in *Gen
 	return out, nil
 }
 
-func (c *fitnessServiceClient) ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*TrainingPlanSet, error) {
+func (c *fitnessServiceClient) ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*ListTrainingPlansResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TrainingPlanSet)
+	out := new(ListTrainingPlansResponse)
 	err := c.cc.Invoke(ctx, FitnessService_ListTrainingPlans_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -116,9 +115,9 @@ func (c *fitnessServiceClient) ListTrainingPlans(ctx context.Context, in *ListTr
 	return out, nil
 }
 
-func (c *fitnessServiceClient) GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*TrainingPlan, error) {
+func (c *fitnessServiceClient) GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*GetTrainingPlanResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TrainingPlan)
+	out := new(GetTrainingPlanResponse)
 	err := c.cc.Invoke(ctx, FitnessService_GetTrainingPlan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -126,9 +125,9 @@ func (c *fitnessServiceClient) GetTrainingPlan(ctx context.Context, in *GetTrain
 	return out, nil
 }
 
-func (c *fitnessServiceClient) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*WorkoutLog, error) {
+func (c *fitnessServiceClient) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(WorkoutLog)
+	out := new(CreateWorkoutLogResponse)
 	err := c.cc.Invoke(ctx, FitnessService_CreateWorkoutLog_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -136,9 +135,9 @@ func (c *fitnessServiceClient) CreateWorkoutLog(ctx context.Context, in *CreateW
 	return out, nil
 }
 
-func (c *fitnessServiceClient) ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...grpc.CallOption) (*WorkoutLogSet, error) {
+func (c *fitnessServiceClient) ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...grpc.CallOption) (*ListWorkoutLogsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(WorkoutLogSet)
+	out := new(ListWorkoutLogsResponse)
 	err := c.cc.Invoke(ctx, FitnessService_ListWorkoutLogs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -146,9 +145,9 @@ func (c *fitnessServiceClient) ListWorkoutLogs(ctx context.Context, in *ListWork
 	return out, nil
 }
 
-func (c *fitnessServiceClient) DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *fitnessServiceClient) DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...grpc.CallOption) (*DeleteWorkoutLogResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteWorkoutLogResponse)
 	err := c.cc.Invoke(ctx, FitnessService_DeleteWorkoutLog_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -156,9 +155,9 @@ func (c *fitnessServiceClient) DeleteWorkoutLog(ctx context.Context, in *DeleteW
 	return out, nil
 }
 
-func (c *fitnessServiceClient) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ChatMessageSet, error) {
+func (c *fitnessServiceClient) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ChatMessageSet)
+	out := new(ListChatMessagesResponse)
 	err := c.cc.Invoke(ctx, FitnessService_ListChatMessages_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -166,13 +165,13 @@ func (c *fitnessServiceClient) ListChatMessages(ctx context.Context, in *ListCha
 	return out, nil
 }
 
-func (c *fitnessServiceClient) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ChatEvent], error) {
+func (c *fitnessServiceClient) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &FitnessService_ServiceDesc.Streams[0], FitnessService_SendChatMessage_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[SendChatMessageRequest, ChatEvent]{ClientStream: stream}
+	x := &grpc.GenericClientStream[SendChatMessageRequest, SendChatMessageResponse]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -183,7 +182,7 @@ func (c *fitnessServiceClient) SendChatMessage(ctx context.Context, in *SendChat
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type FitnessService_SendChatMessageClient = grpc.ServerStreamingClient[ChatEvent]
+type FitnessService_SendChatMessageClient = grpc.ServerStreamingClient[SendChatMessageResponse]
 
 // FitnessServiceServer is the server API for FitnessService service.
 // All implementations must embed UnimplementedFitnessServiceServer
@@ -195,30 +194,30 @@ type FitnessService_SendChatMessageClient = grpc.ServerStreamingClient[ChatEvent
 type FitnessServiceServer interface {
 	// GetProfile returns the current profile. Returns NOT_FOUND before
 	// onboarding.
-	GetProfile(context.Context, *GetProfileRequest) (*UserProfile, error)
+	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	// SaveProfile creates the profile on first use and updates it afterwards.
-	SaveProfile(context.Context, *SaveProfileRequest) (*UserProfile, error)
+	SaveProfile(context.Context, *SaveProfileRequest) (*SaveProfileResponse, error)
 	// GenerateTrainingPlan asks Eino for a structured plan based on the current
 	// profile and recent workout logs, archives the previous active plan, and
 	// stores the new plan as active.
-	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*TrainingPlan, error)
+	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// ListTrainingPlans returns plans newest first.
-	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*TrainingPlanSet, error)
+	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error)
 	// GetTrainingPlan returns a plan by id.
-	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*TrainingPlan, error)
+	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
 	// CreateWorkoutLog records one exercise set for a training plan.
-	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*WorkoutLog, error)
+	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
 	// ListWorkoutLogs returns workout logs newest first. An optional plan_id
 	// narrows the result to one plan.
-	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*WorkoutLogSet, error)
+	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*ListWorkoutLogsResponse, error)
 	// DeleteWorkoutLog removes an incorrect workout record.
-	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*emptypb.Empty, error)
+	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
 	// ListChatMessages returns persisted conversation history in chronological
 	// order.
-	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ChatMessageSet, error)
+	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// SendChatMessage persists the user message, runs the profile-aware Eino
 	// agent, streams assistant deltas over SSE, and persists the final reply.
-	SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[ChatEvent]) error
+	SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error
 	mustEmbedUnimplementedFitnessServiceServer()
 }
 
@@ -229,34 +228,34 @@ type FitnessServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedFitnessServiceServer struct{}
 
-func (UnimplementedFitnessServiceServer) GetProfile(context.Context, *GetProfileRequest) (*UserProfile, error) {
+func (UnimplementedFitnessServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
 }
-func (UnimplementedFitnessServiceServer) SaveProfile(context.Context, *SaveProfileRequest) (*UserProfile, error) {
+func (UnimplementedFitnessServiceServer) SaveProfile(context.Context, *SaveProfileRequest) (*SaveProfileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveProfile not implemented")
 }
-func (UnimplementedFitnessServiceServer) GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*TrainingPlan, error) {
+func (UnimplementedFitnessServiceServer) GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GenerateTrainingPlan not implemented")
 }
-func (UnimplementedFitnessServiceServer) ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*TrainingPlanSet, error) {
+func (UnimplementedFitnessServiceServer) ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTrainingPlans not implemented")
 }
-func (UnimplementedFitnessServiceServer) GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*TrainingPlan, error) {
+func (UnimplementedFitnessServiceServer) GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTrainingPlan not implemented")
 }
-func (UnimplementedFitnessServiceServer) CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*WorkoutLog, error) {
+func (UnimplementedFitnessServiceServer) CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateWorkoutLog not implemented")
 }
-func (UnimplementedFitnessServiceServer) ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*WorkoutLogSet, error) {
+func (UnimplementedFitnessServiceServer) ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*ListWorkoutLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListWorkoutLogs not implemented")
 }
-func (UnimplementedFitnessServiceServer) DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*emptypb.Empty, error) {
+func (UnimplementedFitnessServiceServer) DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteWorkoutLog not implemented")
 }
-func (UnimplementedFitnessServiceServer) ListChatMessages(context.Context, *ListChatMessagesRequest) (*ChatMessageSet, error) {
+func (UnimplementedFitnessServiceServer) ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListChatMessages not implemented")
 }
-func (UnimplementedFitnessServiceServer) SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[ChatEvent]) error {
+func (UnimplementedFitnessServiceServer) SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error {
 	return status.Error(codes.Unimplemented, "method SendChatMessage not implemented")
 }
 func (UnimplementedFitnessServiceServer) mustEmbedUnimplementedFitnessServiceServer() {}
@@ -447,11 +446,11 @@ func _FitnessService_SendChatMessage_Handler(srv interface{}, stream grpc.Server
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(FitnessServiceServer).SendChatMessage(m, &grpc.GenericServerStream[SendChatMessageRequest, ChatEvent]{ServerStream: stream})
+	return srv.(FitnessServiceServer).SendChatMessage(m, &grpc.GenericServerStream[SendChatMessageRequest, SendChatMessageResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type FitnessService_SendChatMessageServer = grpc.ServerStreamingServer[ChatEvent]
+type FitnessService_SendChatMessageServer = grpc.ServerStreamingServer[SendChatMessageResponse]
 
 // FitnessService_ServiceDesc is the grpc.ServiceDesc for FitnessService service.
 // It's only intended for direct use with grpc.RegisterService,

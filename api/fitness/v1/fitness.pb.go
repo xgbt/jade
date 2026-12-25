@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -581,6 +580,50 @@ func (*GetProfileRequest) Descriptor() ([]byte, []int) {
 	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{7}
 }
 
+type GetProfileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *UserProfile           `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProfileResponse) Reset() {
+	*x = GetProfileResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProfileResponse) ProtoMessage() {}
+
+func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProfileResponse.ProtoReflect.Descriptor instead.
+func (*GetProfileResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetProfileResponse) GetProfile() *UserProfile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
 type SaveProfileRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Profile       *UserProfile           `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
@@ -590,7 +633,7 @@ type SaveProfileRequest struct {
 
 func (x *SaveProfileRequest) Reset() {
 	*x = SaveProfileRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[8]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +645,7 @@ func (x *SaveProfileRequest) String() string {
 func (*SaveProfileRequest) ProtoMessage() {}
 
 func (x *SaveProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[8]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,10 +658,54 @@ func (x *SaveProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveProfileRequest.ProtoReflect.Descriptor instead.
 func (*SaveProfileRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{8}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SaveProfileRequest) GetProfile() *UserProfile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
+type SaveProfileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *UserProfile           `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveProfileResponse) Reset() {
+	*x = SaveProfileResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveProfileResponse) ProtoMessage() {}
+
+func (x *SaveProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveProfileResponse.ProtoReflect.Descriptor instead.
+func (*SaveProfileResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SaveProfileResponse) GetProfile() *UserProfile {
 	if x != nil {
 		return x.Profile
 	}
@@ -633,7 +720,7 @@ type GenerateTrainingPlanRequest struct {
 
 func (x *GenerateTrainingPlanRequest) Reset() {
 	*x = GenerateTrainingPlanRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[9]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +732,7 @@ func (x *GenerateTrainingPlanRequest) String() string {
 func (*GenerateTrainingPlanRequest) ProtoMessage() {}
 
 func (x *GenerateTrainingPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[9]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +745,51 @@ func (x *GenerateTrainingPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateTrainingPlanRequest.ProtoReflect.Descriptor instead.
 func (*GenerateTrainingPlanRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{9}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{11}
+}
+
+type GenerateTrainingPlanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *TrainingPlan          `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateTrainingPlanResponse) Reset() {
+	*x = GenerateTrainingPlanResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateTrainingPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateTrainingPlanResponse) ProtoMessage() {}
+
+func (x *GenerateTrainingPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateTrainingPlanResponse.ProtoReflect.Descriptor instead.
+func (*GenerateTrainingPlanResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GenerateTrainingPlanResponse) GetPlan() *TrainingPlan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
 }
 
 type ListTrainingPlansRequest struct {
@@ -670,7 +801,7 @@ type ListTrainingPlansRequest struct {
 
 func (x *ListTrainingPlansRequest) Reset() {
 	*x = ListTrainingPlansRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[10]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -682,7 +813,7 @@ func (x *ListTrainingPlansRequest) String() string {
 func (*ListTrainingPlansRequest) ProtoMessage() {}
 
 func (x *ListTrainingPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[10]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -695,7 +826,7 @@ func (x *ListTrainingPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrainingPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListTrainingPlansRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{10}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListTrainingPlansRequest) GetPageSize() int32 {
@@ -705,28 +836,28 @@ func (x *ListTrainingPlansRequest) GetPageSize() int32 {
 	return 0
 }
 
-type TrainingPlanSet struct {
+type ListTrainingPlansResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plans         []*TrainingPlan        `protobuf:"bytes,1,rep,name=plans,proto3" json:"plans,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *TrainingPlanSet) Reset() {
-	*x = TrainingPlanSet{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[11]
+func (x *ListTrainingPlansResponse) Reset() {
+	*x = ListTrainingPlansResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TrainingPlanSet) String() string {
+func (x *ListTrainingPlansResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TrainingPlanSet) ProtoMessage() {}
+func (*ListTrainingPlansResponse) ProtoMessage() {}
 
-func (x *TrainingPlanSet) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[11]
+func (x *ListTrainingPlansResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -737,12 +868,12 @@ func (x *TrainingPlanSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TrainingPlanSet.ProtoReflect.Descriptor instead.
-func (*TrainingPlanSet) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{11}
+// Deprecated: Use ListTrainingPlansResponse.ProtoReflect.Descriptor instead.
+func (*ListTrainingPlansResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *TrainingPlanSet) GetPlans() []*TrainingPlan {
+func (x *ListTrainingPlansResponse) GetPlans() []*TrainingPlan {
 	if x != nil {
 		return x.Plans
 	}
@@ -758,7 +889,7 @@ type GetTrainingPlanRequest struct {
 
 func (x *GetTrainingPlanRequest) Reset() {
 	*x = GetTrainingPlanRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[12]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -770,7 +901,7 @@ func (x *GetTrainingPlanRequest) String() string {
 func (*GetTrainingPlanRequest) ProtoMessage() {}
 
 func (x *GetTrainingPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[12]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -783,7 +914,7 @@ func (x *GetTrainingPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrainingPlanRequest.ProtoReflect.Descriptor instead.
 func (*GetTrainingPlanRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{12}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetTrainingPlanRequest) GetId() string {
@@ -791,6 +922,50 @@ func (x *GetTrainingPlanRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+type GetTrainingPlanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *TrainingPlan          `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTrainingPlanResponse) Reset() {
+	*x = GetTrainingPlanResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTrainingPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTrainingPlanResponse) ProtoMessage() {}
+
+func (x *GetTrainingPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTrainingPlanResponse.ProtoReflect.Descriptor instead.
+func (*GetTrainingPlanResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetTrainingPlanResponse) GetPlan() *TrainingPlan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
 }
 
 type CreateWorkoutLogRequest struct {
@@ -802,7 +977,7 @@ type CreateWorkoutLogRequest struct {
 
 func (x *CreateWorkoutLogRequest) Reset() {
 	*x = CreateWorkoutLogRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[13]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -814,7 +989,7 @@ func (x *CreateWorkoutLogRequest) String() string {
 func (*CreateWorkoutLogRequest) ProtoMessage() {}
 
 func (x *CreateWorkoutLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[13]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -827,10 +1002,54 @@ func (x *CreateWorkoutLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkoutLogRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkoutLogRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{13}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateWorkoutLogRequest) GetLog() *WorkoutLog {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+type CreateWorkoutLogResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Log           *WorkoutLog            `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateWorkoutLogResponse) Reset() {
+	*x = CreateWorkoutLogResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWorkoutLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWorkoutLogResponse) ProtoMessage() {}
+
+func (x *CreateWorkoutLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWorkoutLogResponse.ProtoReflect.Descriptor instead.
+func (*CreateWorkoutLogResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CreateWorkoutLogResponse) GetLog() *WorkoutLog {
 	if x != nil {
 		return x.Log
 	}
@@ -847,7 +1066,7 @@ type ListWorkoutLogsRequest struct {
 
 func (x *ListWorkoutLogsRequest) Reset() {
 	*x = ListWorkoutLogsRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[14]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +1078,7 @@ func (x *ListWorkoutLogsRequest) String() string {
 func (*ListWorkoutLogsRequest) ProtoMessage() {}
 
 func (x *ListWorkoutLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[14]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -872,7 +1091,7 @@ func (x *ListWorkoutLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkoutLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkoutLogsRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{14}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListWorkoutLogsRequest) GetPageSize() int32 {
@@ -889,28 +1108,28 @@ func (x *ListWorkoutLogsRequest) GetPlanId() string {
 	return ""
 }
 
-type WorkoutLogSet struct {
+type ListWorkoutLogsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Logs          []*WorkoutLog          `protobuf:"bytes,1,rep,name=logs,proto3" json:"logs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *WorkoutLogSet) Reset() {
-	*x = WorkoutLogSet{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[15]
+func (x *ListWorkoutLogsResponse) Reset() {
+	*x = ListWorkoutLogsResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *WorkoutLogSet) String() string {
+func (x *ListWorkoutLogsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*WorkoutLogSet) ProtoMessage() {}
+func (*ListWorkoutLogsResponse) ProtoMessage() {}
 
-func (x *WorkoutLogSet) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[15]
+func (x *ListWorkoutLogsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,12 +1140,12 @@ func (x *WorkoutLogSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use WorkoutLogSet.ProtoReflect.Descriptor instead.
-func (*WorkoutLogSet) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{15}
+// Deprecated: Use ListWorkoutLogsResponse.ProtoReflect.Descriptor instead.
+func (*ListWorkoutLogsResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{20}
 }
 
-func (x *WorkoutLogSet) GetLogs() []*WorkoutLog {
+func (x *ListWorkoutLogsResponse) GetLogs() []*WorkoutLog {
 	if x != nil {
 		return x.Logs
 	}
@@ -942,7 +1161,7 @@ type DeleteWorkoutLogRequest struct {
 
 func (x *DeleteWorkoutLogRequest) Reset() {
 	*x = DeleteWorkoutLogRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[16]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -954,7 +1173,7 @@ func (x *DeleteWorkoutLogRequest) String() string {
 func (*DeleteWorkoutLogRequest) ProtoMessage() {}
 
 func (x *DeleteWorkoutLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[16]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -967,7 +1186,7 @@ func (x *DeleteWorkoutLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkoutLogRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWorkoutLogRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{16}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteWorkoutLogRequest) GetId() string {
@@ -975,6 +1194,42 @@ func (x *DeleteWorkoutLogRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+type DeleteWorkoutLogResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWorkoutLogResponse) Reset() {
+	*x = DeleteWorkoutLogResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWorkoutLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWorkoutLogResponse) ProtoMessage() {}
+
+func (x *DeleteWorkoutLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWorkoutLogResponse.ProtoReflect.Descriptor instead.
+func (*DeleteWorkoutLogResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{22}
 }
 
 type ListChatMessagesRequest struct {
@@ -987,7 +1242,7 @@ type ListChatMessagesRequest struct {
 
 func (x *ListChatMessagesRequest) Reset() {
 	*x = ListChatMessagesRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[17]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -999,7 +1254,7 @@ func (x *ListChatMessagesRequest) String() string {
 func (*ListChatMessagesRequest) ProtoMessage() {}
 
 func (x *ListChatMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[17]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1012,7 +1267,7 @@ func (x *ListChatMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChatMessagesRequest.ProtoReflect.Descriptor instead.
 func (*ListChatMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{17}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListChatMessagesRequest) GetSessionId() string {
@@ -1029,28 +1284,28 @@ func (x *ListChatMessagesRequest) GetPageSize() int32 {
 	return 0
 }
 
-type ChatMessageSet struct {
+type ListChatMessagesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Messages      []*ChatMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ChatMessageSet) Reset() {
-	*x = ChatMessageSet{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[18]
+func (x *ListChatMessagesResponse) Reset() {
+	*x = ListChatMessagesResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ChatMessageSet) String() string {
+func (x *ListChatMessagesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ChatMessageSet) ProtoMessage() {}
+func (*ListChatMessagesResponse) ProtoMessage() {}
 
-func (x *ChatMessageSet) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[18]
+func (x *ListChatMessagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1061,12 +1316,12 @@ func (x *ChatMessageSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ChatMessageSet.ProtoReflect.Descriptor instead.
-func (*ChatMessageSet) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{18}
+// Deprecated: Use ListChatMessagesResponse.ProtoReflect.Descriptor instead.
+func (*ListChatMessagesResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{24}
 }
 
-func (x *ChatMessageSet) GetMessages() []*ChatMessage {
+func (x *ListChatMessagesResponse) GetMessages() []*ChatMessage {
 	if x != nil {
 		return x.Messages
 	}
@@ -1083,7 +1338,7 @@ type SendChatMessageRequest struct {
 
 func (x *SendChatMessageRequest) Reset() {
 	*x = SendChatMessageRequest{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[19]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1095,7 +1350,7 @@ func (x *SendChatMessageRequest) String() string {
 func (*SendChatMessageRequest) ProtoMessage() {}
 
 func (x *SendChatMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[19]
+	mi := &file_fitness_v1_fitness_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1108,7 +1363,7 @@ func (x *SendChatMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendChatMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendChatMessageRequest) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{19}
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SendChatMessageRequest) GetSessionId() string {
@@ -1125,7 +1380,7 @@ func (x *SendChatMessageRequest) GetContent() string {
 	return ""
 }
 
-type ChatEvent struct {
+type SendChatMessageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Delta         string                 `protobuf:"bytes,1,opt,name=delta,proto3" json:"delta,omitempty"`
 	Message       *ChatMessage           `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
@@ -1134,21 +1389,21 @@ type ChatEvent struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ChatEvent) Reset() {
-	*x = ChatEvent{}
-	mi := &file_fitness_v1_fitness_proto_msgTypes[20]
+func (x *SendChatMessageResponse) Reset() {
+	*x = SendChatMessageResponse{}
+	mi := &file_fitness_v1_fitness_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ChatEvent) String() string {
+func (x *SendChatMessageResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ChatEvent) ProtoMessage() {}
+func (*SendChatMessageResponse) ProtoMessage() {}
 
-func (x *ChatEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_fitness_v1_fitness_proto_msgTypes[20]
+func (x *SendChatMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fitness_v1_fitness_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1159,26 +1414,26 @@ func (x *ChatEvent) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ChatEvent.ProtoReflect.Descriptor instead.
-func (*ChatEvent) Descriptor() ([]byte, []int) {
-	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{20}
+// Deprecated: Use SendChatMessageResponse.ProtoReflect.Descriptor instead.
+func (*SendChatMessageResponse) Descriptor() ([]byte, []int) {
+	return file_fitness_v1_fitness_proto_rawDescGZIP(), []int{26}
 }
 
-func (x *ChatEvent) GetDelta() string {
+func (x *SendChatMessageResponse) GetDelta() string {
 	if x != nil {
 		return x.Delta
 	}
 	return ""
 }
 
-func (x *ChatEvent) GetMessage() *ChatMessage {
+func (x *SendChatMessageResponse) GetMessage() *ChatMessage {
 	if x != nil {
 		return x.Message
 	}
 	return nil
 }
 
-func (x *ChatEvent) GetDone() bool {
+func (x *SendChatMessageResponse) GetDone() bool {
 	if x != nil {
 		return x.Done
 	}
@@ -1190,7 +1445,7 @@ var File_fitness_v1_fitness_proto protoreflect.FileDescriptor
 const file_fitness_v1_fitness_proto_rawDesc = "" +
 	"\n" +
 	"\x18fitness/v1/fitness.proto\x12\n" +
-	"fitness.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x01\n" +
+	"fitness.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x01\n" +
 	"\vUserProfile\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\theight_cm\x18\x02 \x01(\x01B\x03\xe0A\x02R\bheightCm\x12 \n" +
@@ -1235,51 +1490,63 @@ const file_fitness_v1_fitness_proto_rawDesc = "" +
 	"\acontent\x18\x04 \x01(\tR\acontent\x129\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x13\n" +
-	"\x11GetProfileRequest\"L\n" +
+	"\x11GetProfileRequest\"G\n" +
+	"\x12GetProfileResponse\x121\n" +
+	"\aprofile\x18\x01 \x01(\v2\x17.fitness.v1.UserProfileR\aprofile\"L\n" +
 	"\x12SaveProfileRequest\x126\n" +
-	"\aprofile\x18\x01 \x01(\v2\x17.fitness.v1.UserProfileB\x03\xe0A\x02R\aprofile\"\x1d\n" +
-	"\x1bGenerateTrainingPlanRequest\"7\n" +
+	"\aprofile\x18\x01 \x01(\v2\x17.fitness.v1.UserProfileB\x03\xe0A\x02R\aprofile\"H\n" +
+	"\x13SaveProfileResponse\x121\n" +
+	"\aprofile\x18\x01 \x01(\v2\x17.fitness.v1.UserProfileR\aprofile\"\x1d\n" +
+	"\x1bGenerateTrainingPlanRequest\"L\n" +
+	"\x1cGenerateTrainingPlanResponse\x12,\n" +
+	"\x04plan\x18\x01 \x01(\v2\x18.fitness.v1.TrainingPlanR\x04plan\"7\n" +
 	"\x18ListTrainingPlansRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\"A\n" +
-	"\x0fTrainingPlanSet\x12.\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\"K\n" +
+	"\x19ListTrainingPlansResponse\x12.\n" +
 	"\x05plans\x18\x01 \x03(\v2\x18.fitness.v1.TrainingPlanR\x05plans\"-\n" +
 	"\x16GetTrainingPlanRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id\"H\n" +
+	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id\"G\n" +
+	"\x17GetTrainingPlanResponse\x12,\n" +
+	"\x04plan\x18\x01 \x01(\v2\x18.fitness.v1.TrainingPlanR\x04plan\"H\n" +
 	"\x17CreateWorkoutLogRequest\x12-\n" +
-	"\x03log\x18\x01 \x01(\v2\x16.fitness.v1.WorkoutLogB\x03\xe0A\x02R\x03log\"N\n" +
+	"\x03log\x18\x01 \x01(\v2\x16.fitness.v1.WorkoutLogB\x03\xe0A\x02R\x03log\"D\n" +
+	"\x18CreateWorkoutLogResponse\x12(\n" +
+	"\x03log\x18\x01 \x01(\v2\x16.fitness.v1.WorkoutLogR\x03log\"N\n" +
 	"\x16ListWorkoutLogsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x17\n" +
-	"\aplan_id\x18\x02 \x01(\tR\x06planId\";\n" +
-	"\rWorkoutLogSet\x12*\n" +
+	"\aplan_id\x18\x02 \x01(\tR\x06planId\"E\n" +
+	"\x17ListWorkoutLogsResponse\x12*\n" +
 	"\x04logs\x18\x01 \x03(\v2\x16.fitness.v1.WorkoutLogR\x04logs\".\n" +
 	"\x17DeleteWorkoutLogRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id\"U\n" +
+	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id\"\x1a\n" +
+	"\x18DeleteWorkoutLogResponse\"U\n" +
 	"\x17ListChatMessagesRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"E\n" +
-	"\x0eChatMessageSet\x123\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"O\n" +
+	"\x18ListChatMessagesResponse\x123\n" +
 	"\bmessages\x18\x01 \x03(\v2\x17.fitness.v1.ChatMessageR\bmessages\"V\n" +
 	"\x16SendChatMessageRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
-	"\acontent\x18\x02 \x01(\tB\x03\xe0A\x02R\acontent\"h\n" +
-	"\tChatEvent\x12\x14\n" +
+	"\acontent\x18\x02 \x01(\tB\x03\xe0A\x02R\acontent\"v\n" +
+	"\x17SendChatMessageResponse\x12\x14\n" +
 	"\x05delta\x18\x01 \x01(\tR\x05delta\x121\n" +
 	"\amessage\x18\x02 \x01(\v2\x17.fitness.v1.ChatMessageR\amessage\x12\x12\n" +
-	"\x04done\x18\x03 \x01(\bR\x04done2\x8c\t\n" +
-	"\x0eFitnessService\x12a\n" +
+	"\x04done\x18\x03 \x01(\bR\x04done2\x82\n" +
 	"\n" +
-	"GetProfile\x12\x1d.fitness.v1.GetProfileRequest\x1a\x17.fitness.v1.UserProfile\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/fitness/profile\x12l\n" +
-	"\vSaveProfile\x12\x1e.fitness.v1.SaveProfileRequest\x1a\x17.fitness.v1.UserProfile\"$\x82\xd3\xe4\x93\x02\x1e:\aprofile\x1a\x13/v1/fitness/profile\x12\x80\x01\n" +
-	"\x14GenerateTrainingPlan\x12'.fitness.v1.GenerateTrainingPlanRequest\x1a\x18.fitness.v1.TrainingPlan\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/fitness/plans/generate\x12q\n" +
-	"\x11ListTrainingPlans\x12$.fitness.v1.ListTrainingPlansRequest\x1a\x1b.fitness.v1.TrainingPlanSet\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/fitness/plans\x12o\n" +
-	"\x0fGetTrainingPlan\x12\".fitness.v1.GetTrainingPlanRequest\x1a\x18.fitness.v1.TrainingPlan\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/fitness/plans/{id}\x12r\n" +
-	"\x10CreateWorkoutLog\x12#.fitness.v1.CreateWorkoutLogRequest\x1a\x16.fitness.v1.WorkoutLog\"!\x82\xd3\xe4\x93\x02\x1b:\x03log\"\x14/v1/fitness/workouts\x12n\n" +
-	"\x0fListWorkoutLogs\x12\".fitness.v1.ListWorkoutLogsRequest\x1a\x19.fitness.v1.WorkoutLogSet\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/fitness/workouts\x12r\n" +
-	"\x10DeleteWorkoutLog\x12#.fitness.v1.DeleteWorkoutLogRequest\x1a\x16.google.protobuf.Empty\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/fitness/workouts/{id}\x12v\n" +
-	"\x10ListChatMessages\x12#.fitness.v1.ListChatMessagesRequest\x1a\x1a.fitness.v1.ChatMessageSet\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/fitness/chat/messages\x12r\n" +
-	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a\x15.fitness.v1.ChatEvent\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/fitness/chat/stream0\x01B(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
+	"\x0eFitnessService\x12h\n" +
+	"\n" +
+	"GetProfile\x12\x1d.fitness.v1.GetProfileRequest\x1a\x1e.fitness.v1.GetProfileResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/fitness/profile\x12t\n" +
+	"\vSaveProfile\x12\x1e.fitness.v1.SaveProfileRequest\x1a\x1f.fitness.v1.SaveProfileResponse\"$\x82\xd3\xe4\x93\x02\x1e:\aprofile\x1a\x13/v1/fitness/profile\x12\x90\x01\n" +
+	"\x14GenerateTrainingPlan\x12'.fitness.v1.GenerateTrainingPlanRequest\x1a(.fitness.v1.GenerateTrainingPlanResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/fitness/plans/generate\x12{\n" +
+	"\x11ListTrainingPlans\x12$.fitness.v1.ListTrainingPlansRequest\x1a%.fitness.v1.ListTrainingPlansResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/fitness/plans\x12z\n" +
+	"\x0fGetTrainingPlan\x12\".fitness.v1.GetTrainingPlanRequest\x1a#.fitness.v1.GetTrainingPlanResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/fitness/plans/{id}\x12\x80\x01\n" +
+	"\x10CreateWorkoutLog\x12#.fitness.v1.CreateWorkoutLogRequest\x1a$.fitness.v1.CreateWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x03log\"\x14/v1/fitness/workouts\x12x\n" +
+	"\x0fListWorkoutLogs\x12\".fitness.v1.ListWorkoutLogsRequest\x1a#.fitness.v1.ListWorkoutLogsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/fitness/workouts\x12\x80\x01\n" +
+	"\x10DeleteWorkoutLog\x12#.fitness.v1.DeleteWorkoutLogRequest\x1a$.fitness.v1.DeleteWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/fitness/workouts/{id}\x12\x80\x01\n" +
+	"\x10ListChatMessages\x12#.fitness.v1.ListChatMessagesRequest\x1a$.fitness.v1.ListChatMessagesResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/fitness/chat/messages\x12\x80\x01\n" +
+	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a#.fitness.v1.SendChatMessageResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/fitness/chat/stream0\x01B(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_fitness_proto_rawDescOnce sync.Once
@@ -1293,70 +1560,80 @@ func file_fitness_v1_fitness_proto_rawDescGZIP() []byte {
 	return file_fitness_v1_fitness_proto_rawDescData
 }
 
-var file_fitness_v1_fitness_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_fitness_v1_fitness_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_fitness_v1_fitness_proto_goTypes = []any{
-	(*UserProfile)(nil),                 // 0: fitness.v1.UserProfile
-	(*TrainingPlan)(nil),                // 1: fitness.v1.TrainingPlan
-	(*TrainingPlanContent)(nil),         // 2: fitness.v1.TrainingPlanContent
-	(*TrainingPlanDay)(nil),             // 3: fitness.v1.TrainingPlanDay
-	(*TrainingPlanExercise)(nil),        // 4: fitness.v1.TrainingPlanExercise
-	(*WorkoutLog)(nil),                  // 5: fitness.v1.WorkoutLog
-	(*ChatMessage)(nil),                 // 6: fitness.v1.ChatMessage
-	(*GetProfileRequest)(nil),           // 7: fitness.v1.GetProfileRequest
-	(*SaveProfileRequest)(nil),          // 8: fitness.v1.SaveProfileRequest
-	(*GenerateTrainingPlanRequest)(nil), // 9: fitness.v1.GenerateTrainingPlanRequest
-	(*ListTrainingPlansRequest)(nil),    // 10: fitness.v1.ListTrainingPlansRequest
-	(*TrainingPlanSet)(nil),             // 11: fitness.v1.TrainingPlanSet
-	(*GetTrainingPlanRequest)(nil),      // 12: fitness.v1.GetTrainingPlanRequest
-	(*CreateWorkoutLogRequest)(nil),     // 13: fitness.v1.CreateWorkoutLogRequest
-	(*ListWorkoutLogsRequest)(nil),      // 14: fitness.v1.ListWorkoutLogsRequest
-	(*WorkoutLogSet)(nil),               // 15: fitness.v1.WorkoutLogSet
-	(*DeleteWorkoutLogRequest)(nil),     // 16: fitness.v1.DeleteWorkoutLogRequest
-	(*ListChatMessagesRequest)(nil),     // 17: fitness.v1.ListChatMessagesRequest
-	(*ChatMessageSet)(nil),              // 18: fitness.v1.ChatMessageSet
-	(*SendChatMessageRequest)(nil),      // 19: fitness.v1.SendChatMessageRequest
-	(*ChatEvent)(nil),                   // 20: fitness.v1.ChatEvent
-	(*timestamppb.Timestamp)(nil),       // 21: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 22: google.protobuf.Empty
+	(*UserProfile)(nil),                  // 0: fitness.v1.UserProfile
+	(*TrainingPlan)(nil),                 // 1: fitness.v1.TrainingPlan
+	(*TrainingPlanContent)(nil),          // 2: fitness.v1.TrainingPlanContent
+	(*TrainingPlanDay)(nil),              // 3: fitness.v1.TrainingPlanDay
+	(*TrainingPlanExercise)(nil),         // 4: fitness.v1.TrainingPlanExercise
+	(*WorkoutLog)(nil),                   // 5: fitness.v1.WorkoutLog
+	(*ChatMessage)(nil),                  // 6: fitness.v1.ChatMessage
+	(*GetProfileRequest)(nil),            // 7: fitness.v1.GetProfileRequest
+	(*GetProfileResponse)(nil),           // 8: fitness.v1.GetProfileResponse
+	(*SaveProfileRequest)(nil),           // 9: fitness.v1.SaveProfileRequest
+	(*SaveProfileResponse)(nil),          // 10: fitness.v1.SaveProfileResponse
+	(*GenerateTrainingPlanRequest)(nil),  // 11: fitness.v1.GenerateTrainingPlanRequest
+	(*GenerateTrainingPlanResponse)(nil), // 12: fitness.v1.GenerateTrainingPlanResponse
+	(*ListTrainingPlansRequest)(nil),     // 13: fitness.v1.ListTrainingPlansRequest
+	(*ListTrainingPlansResponse)(nil),    // 14: fitness.v1.ListTrainingPlansResponse
+	(*GetTrainingPlanRequest)(nil),       // 15: fitness.v1.GetTrainingPlanRequest
+	(*GetTrainingPlanResponse)(nil),      // 16: fitness.v1.GetTrainingPlanResponse
+	(*CreateWorkoutLogRequest)(nil),      // 17: fitness.v1.CreateWorkoutLogRequest
+	(*CreateWorkoutLogResponse)(nil),     // 18: fitness.v1.CreateWorkoutLogResponse
+	(*ListWorkoutLogsRequest)(nil),       // 19: fitness.v1.ListWorkoutLogsRequest
+	(*ListWorkoutLogsResponse)(nil),      // 20: fitness.v1.ListWorkoutLogsResponse
+	(*DeleteWorkoutLogRequest)(nil),      // 21: fitness.v1.DeleteWorkoutLogRequest
+	(*DeleteWorkoutLogResponse)(nil),     // 22: fitness.v1.DeleteWorkoutLogResponse
+	(*ListChatMessagesRequest)(nil),      // 23: fitness.v1.ListChatMessagesRequest
+	(*ListChatMessagesResponse)(nil),     // 24: fitness.v1.ListChatMessagesResponse
+	(*SendChatMessageRequest)(nil),       // 25: fitness.v1.SendChatMessageRequest
+	(*SendChatMessageResponse)(nil),      // 26: fitness.v1.SendChatMessageResponse
+	(*timestamppb.Timestamp)(nil),        // 27: google.protobuf.Timestamp
 }
 var file_fitness_v1_fitness_proto_depIdxs = []int32{
 	2,  // 0: fitness.v1.TrainingPlan.content:type_name -> fitness.v1.TrainingPlanContent
-	21, // 1: fitness.v1.TrainingPlan.created_at:type_name -> google.protobuf.Timestamp
+	27, // 1: fitness.v1.TrainingPlan.created_at:type_name -> google.protobuf.Timestamp
 	3,  // 2: fitness.v1.TrainingPlanContent.days:type_name -> fitness.v1.TrainingPlanDay
 	4,  // 3: fitness.v1.TrainingPlanDay.exercises:type_name -> fitness.v1.TrainingPlanExercise
-	21, // 4: fitness.v1.WorkoutLog.logged_at:type_name -> google.protobuf.Timestamp
-	21, // 5: fitness.v1.ChatMessage.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 6: fitness.v1.SaveProfileRequest.profile:type_name -> fitness.v1.UserProfile
-	1,  // 7: fitness.v1.TrainingPlanSet.plans:type_name -> fitness.v1.TrainingPlan
-	5,  // 8: fitness.v1.CreateWorkoutLogRequest.log:type_name -> fitness.v1.WorkoutLog
-	5,  // 9: fitness.v1.WorkoutLogSet.logs:type_name -> fitness.v1.WorkoutLog
-	6,  // 10: fitness.v1.ChatMessageSet.messages:type_name -> fitness.v1.ChatMessage
-	6,  // 11: fitness.v1.ChatEvent.message:type_name -> fitness.v1.ChatMessage
-	7,  // 12: fitness.v1.FitnessService.GetProfile:input_type -> fitness.v1.GetProfileRequest
-	8,  // 13: fitness.v1.FitnessService.SaveProfile:input_type -> fitness.v1.SaveProfileRequest
-	9,  // 14: fitness.v1.FitnessService.GenerateTrainingPlan:input_type -> fitness.v1.GenerateTrainingPlanRequest
-	10, // 15: fitness.v1.FitnessService.ListTrainingPlans:input_type -> fitness.v1.ListTrainingPlansRequest
-	12, // 16: fitness.v1.FitnessService.GetTrainingPlan:input_type -> fitness.v1.GetTrainingPlanRequest
-	13, // 17: fitness.v1.FitnessService.CreateWorkoutLog:input_type -> fitness.v1.CreateWorkoutLogRequest
-	14, // 18: fitness.v1.FitnessService.ListWorkoutLogs:input_type -> fitness.v1.ListWorkoutLogsRequest
-	16, // 19: fitness.v1.FitnessService.DeleteWorkoutLog:input_type -> fitness.v1.DeleteWorkoutLogRequest
-	17, // 20: fitness.v1.FitnessService.ListChatMessages:input_type -> fitness.v1.ListChatMessagesRequest
-	19, // 21: fitness.v1.FitnessService.SendChatMessage:input_type -> fitness.v1.SendChatMessageRequest
-	0,  // 22: fitness.v1.FitnessService.GetProfile:output_type -> fitness.v1.UserProfile
-	0,  // 23: fitness.v1.FitnessService.SaveProfile:output_type -> fitness.v1.UserProfile
-	1,  // 24: fitness.v1.FitnessService.GenerateTrainingPlan:output_type -> fitness.v1.TrainingPlan
-	11, // 25: fitness.v1.FitnessService.ListTrainingPlans:output_type -> fitness.v1.TrainingPlanSet
-	1,  // 26: fitness.v1.FitnessService.GetTrainingPlan:output_type -> fitness.v1.TrainingPlan
-	5,  // 27: fitness.v1.FitnessService.CreateWorkoutLog:output_type -> fitness.v1.WorkoutLog
-	15, // 28: fitness.v1.FitnessService.ListWorkoutLogs:output_type -> fitness.v1.WorkoutLogSet
-	22, // 29: fitness.v1.FitnessService.DeleteWorkoutLog:output_type -> google.protobuf.Empty
-	18, // 30: fitness.v1.FitnessService.ListChatMessages:output_type -> fitness.v1.ChatMessageSet
-	20, // 31: fitness.v1.FitnessService.SendChatMessage:output_type -> fitness.v1.ChatEvent
-	22, // [22:32] is the sub-list for method output_type
-	12, // [12:22] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	27, // 4: fitness.v1.WorkoutLog.logged_at:type_name -> google.protobuf.Timestamp
+	27, // 5: fitness.v1.ChatMessage.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 6: fitness.v1.GetProfileResponse.profile:type_name -> fitness.v1.UserProfile
+	0,  // 7: fitness.v1.SaveProfileRequest.profile:type_name -> fitness.v1.UserProfile
+	0,  // 8: fitness.v1.SaveProfileResponse.profile:type_name -> fitness.v1.UserProfile
+	1,  // 9: fitness.v1.GenerateTrainingPlanResponse.plan:type_name -> fitness.v1.TrainingPlan
+	1,  // 10: fitness.v1.ListTrainingPlansResponse.plans:type_name -> fitness.v1.TrainingPlan
+	1,  // 11: fitness.v1.GetTrainingPlanResponse.plan:type_name -> fitness.v1.TrainingPlan
+	5,  // 12: fitness.v1.CreateWorkoutLogRequest.log:type_name -> fitness.v1.WorkoutLog
+	5,  // 13: fitness.v1.CreateWorkoutLogResponse.log:type_name -> fitness.v1.WorkoutLog
+	5,  // 14: fitness.v1.ListWorkoutLogsResponse.logs:type_name -> fitness.v1.WorkoutLog
+	6,  // 15: fitness.v1.ListChatMessagesResponse.messages:type_name -> fitness.v1.ChatMessage
+	6,  // 16: fitness.v1.SendChatMessageResponse.message:type_name -> fitness.v1.ChatMessage
+	7,  // 17: fitness.v1.FitnessService.GetProfile:input_type -> fitness.v1.GetProfileRequest
+	9,  // 18: fitness.v1.FitnessService.SaveProfile:input_type -> fitness.v1.SaveProfileRequest
+	11, // 19: fitness.v1.FitnessService.GenerateTrainingPlan:input_type -> fitness.v1.GenerateTrainingPlanRequest
+	13, // 20: fitness.v1.FitnessService.ListTrainingPlans:input_type -> fitness.v1.ListTrainingPlansRequest
+	15, // 21: fitness.v1.FitnessService.GetTrainingPlan:input_type -> fitness.v1.GetTrainingPlanRequest
+	17, // 22: fitness.v1.FitnessService.CreateWorkoutLog:input_type -> fitness.v1.CreateWorkoutLogRequest
+	19, // 23: fitness.v1.FitnessService.ListWorkoutLogs:input_type -> fitness.v1.ListWorkoutLogsRequest
+	21, // 24: fitness.v1.FitnessService.DeleteWorkoutLog:input_type -> fitness.v1.DeleteWorkoutLogRequest
+	23, // 25: fitness.v1.FitnessService.ListChatMessages:input_type -> fitness.v1.ListChatMessagesRequest
+	25, // 26: fitness.v1.FitnessService.SendChatMessage:input_type -> fitness.v1.SendChatMessageRequest
+	8,  // 27: fitness.v1.FitnessService.GetProfile:output_type -> fitness.v1.GetProfileResponse
+	10, // 28: fitness.v1.FitnessService.SaveProfile:output_type -> fitness.v1.SaveProfileResponse
+	12, // 29: fitness.v1.FitnessService.GenerateTrainingPlan:output_type -> fitness.v1.GenerateTrainingPlanResponse
+	14, // 30: fitness.v1.FitnessService.ListTrainingPlans:output_type -> fitness.v1.ListTrainingPlansResponse
+	16, // 31: fitness.v1.FitnessService.GetTrainingPlan:output_type -> fitness.v1.GetTrainingPlanResponse
+	18, // 32: fitness.v1.FitnessService.CreateWorkoutLog:output_type -> fitness.v1.CreateWorkoutLogResponse
+	20, // 33: fitness.v1.FitnessService.ListWorkoutLogs:output_type -> fitness.v1.ListWorkoutLogsResponse
+	22, // 34: fitness.v1.FitnessService.DeleteWorkoutLog:output_type -> fitness.v1.DeleteWorkoutLogResponse
+	24, // 35: fitness.v1.FitnessService.ListChatMessages:output_type -> fitness.v1.ListChatMessagesResponse
+	26, // 36: fitness.v1.FitnessService.SendChatMessage:output_type -> fitness.v1.SendChatMessageResponse
+	27, // [27:37] is the sub-list for method output_type
+	17, // [17:27] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_fitness_v1_fitness_proto_init() }
@@ -1370,7 +1647,7 @@ func file_fitness_v1_fitness_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fitness_v1_fitness_proto_rawDesc), len(file_fitness_v1_fitness_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

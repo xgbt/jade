@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -31,28 +30,28 @@ const OperationFitnessServiceSendChatMessage = "/fitness.v1.FitnessService/SendC
 
 type FitnessServiceHTTPServer interface {
 	// CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
-	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*WorkoutLog, error)
+	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
 	// DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
-	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*emptypb.Empty, error)
+	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
 	// GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
 	// profile and recent workout logs, archives the previous active plan, and
 	// stores the new plan as active.
-	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*TrainingPlan, error)
+	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
 	// onboarding.
-	GetProfile(context.Context, *GetProfileRequest) (*UserProfile, error)
+	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	// GetTrainingPlan GetTrainingPlan returns a plan by id.
-	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*TrainingPlan, error)
+	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
 	// ListChatMessages ListChatMessages returns persisted conversation history in chronological
 	// order.
-	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ChatMessageSet, error)
+	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// ListTrainingPlans ListTrainingPlans returns plans newest first.
-	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*TrainingPlanSet, error)
+	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error)
 	// ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
 	// narrows the result to one plan.
-	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*WorkoutLogSet, error)
+	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*ListWorkoutLogsResponse, error)
 	// SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
-	SaveProfile(context.Context, *SaveProfileRequest) (*UserProfile, error)
+	SaveProfile(context.Context, *SaveProfileRequest) (*SaveProfileResponse, error)
 	// SendChatMessage SendChatMessage persists the user message, runs the profile-aware Eino
 	// agent, streams assistant deltas over SSE, and persists the final reply.
 	SendChatMessage(*SendChatMessageRequest, FitnessService_SendChatMessageServer) error
@@ -76,7 +75,7 @@ type FitnessService_SendChatMessageHTTPServer struct {
 	http.ServerStream
 }
 
-func (x *FitnessService_SendChatMessageHTTPServer) Send(m *ChatEvent) error {
+func (x *FitnessService_SendChatMessageHTTPServer) Send(m *SendChatMessageResponse) error {
 	return x.ServerStream.Send(m)
 }
 
@@ -94,7 +93,7 @@ func _FitnessService_GetProfile0_HTTP_Handler(srv FitnessServiceHTTPServer) func
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserProfile)
+		reply := out.(*GetProfileResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -116,7 +115,7 @@ func _FitnessService_SaveProfile0_HTTP_Handler(srv FitnessServiceHTTPServer) fun
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserProfile)
+		reply := out.(*SaveProfileResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -135,7 +134,7 @@ func _FitnessService_GenerateTrainingPlan0_HTTP_Handler(srv FitnessServiceHTTPSe
 		if err != nil {
 			return err
 		}
-		reply := out.(*TrainingPlan)
+		reply := out.(*GenerateTrainingPlanResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -154,7 +153,7 @@ func _FitnessService_ListTrainingPlans0_HTTP_Handler(srv FitnessServiceHTTPServe
 		if err != nil {
 			return err
 		}
-		reply := out.(*TrainingPlanSet)
+		reply := out.(*ListTrainingPlansResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -176,7 +175,7 @@ func _FitnessService_GetTrainingPlan0_HTTP_Handler(srv FitnessServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*TrainingPlan)
+		reply := out.(*GetTrainingPlanResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -198,7 +197,7 @@ func _FitnessService_CreateWorkoutLog0_HTTP_Handler(srv FitnessServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*WorkoutLog)
+		reply := out.(*CreateWorkoutLogResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -217,7 +216,7 @@ func _FitnessService_ListWorkoutLogs0_HTTP_Handler(srv FitnessServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*WorkoutLogSet)
+		reply := out.(*ListWorkoutLogsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -239,7 +238,7 @@ func _FitnessService_DeleteWorkoutLog0_HTTP_Handler(srv FitnessServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteWorkoutLogResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -258,7 +257,7 @@ func _FitnessService_ListChatMessages0_HTTP_Handler(srv FitnessServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*ChatMessageSet)
+		reply := out.(*ListChatMessagesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -282,28 +281,28 @@ func _FitnessService_SendChatMessage0_HTTP_Handler(srv FitnessServiceHTTPServer)
 
 type FitnessServiceHTTPClient interface {
 	// CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
-	CreateWorkoutLog(ctx context.Context, req *CreateWorkoutLogRequest, opts ...http.CallOption) (rsp *WorkoutLog, err error)
+	CreateWorkoutLog(ctx context.Context, req *CreateWorkoutLogRequest, opts ...http.CallOption) (rsp *CreateWorkoutLogResponse, err error)
 	// DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
-	DeleteWorkoutLog(ctx context.Context, req *DeleteWorkoutLogRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteWorkoutLog(ctx context.Context, req *DeleteWorkoutLogRequest, opts ...http.CallOption) (rsp *DeleteWorkoutLogResponse, err error)
 	// GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
 	// profile and recent workout logs, archives the previous active plan, and
 	// stores the new plan as active.
-	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *TrainingPlan, err error)
+	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *GenerateTrainingPlanResponse, err error)
 	// GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
 	// onboarding.
-	GetProfile(ctx context.Context, req *GetProfileRequest, opts ...http.CallOption) (rsp *UserProfile, err error)
+	GetProfile(ctx context.Context, req *GetProfileRequest, opts ...http.CallOption) (rsp *GetProfileResponse, err error)
 	// GetTrainingPlan GetTrainingPlan returns a plan by id.
-	GetTrainingPlan(ctx context.Context, req *GetTrainingPlanRequest, opts ...http.CallOption) (rsp *TrainingPlan, err error)
+	GetTrainingPlan(ctx context.Context, req *GetTrainingPlanRequest, opts ...http.CallOption) (rsp *GetTrainingPlanResponse, err error)
 	// ListChatMessages ListChatMessages returns persisted conversation history in chronological
 	// order.
-	ListChatMessages(ctx context.Context, req *ListChatMessagesRequest, opts ...http.CallOption) (rsp *ChatMessageSet, err error)
+	ListChatMessages(ctx context.Context, req *ListChatMessagesRequest, opts ...http.CallOption) (rsp *ListChatMessagesResponse, err error)
 	// ListTrainingPlans ListTrainingPlans returns plans newest first.
-	ListTrainingPlans(ctx context.Context, req *ListTrainingPlansRequest, opts ...http.CallOption) (rsp *TrainingPlanSet, err error)
+	ListTrainingPlans(ctx context.Context, req *ListTrainingPlansRequest, opts ...http.CallOption) (rsp *ListTrainingPlansResponse, err error)
 	// ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
 	// narrows the result to one plan.
-	ListWorkoutLogs(ctx context.Context, req *ListWorkoutLogsRequest, opts ...http.CallOption) (rsp *WorkoutLogSet, err error)
+	ListWorkoutLogs(ctx context.Context, req *ListWorkoutLogsRequest, opts ...http.CallOption) (rsp *ListWorkoutLogsResponse, err error)
 	// SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
-	SaveProfile(ctx context.Context, req *SaveProfileRequest, opts ...http.CallOption) (rsp *UserProfile, err error)
+	SaveProfile(ctx context.Context, req *SaveProfileRequest, opts ...http.CallOption) (rsp *SaveProfileResponse, err error)
 	// SendChatMessage SendChatMessage persists the user message, runs the profile-aware Eino
 	// agent, streams assistant deltas over SSE, and persists the final reply.
 	SendChatMessage(ctx context.Context, req *SendChatMessageRequest, opts ...http.CallOption) (FitnessService_SendChatMessageClient, error)
@@ -321,8 +320,8 @@ type FitnessService_SendChatMessageHTTPClient struct {
 	http.ClientStream
 }
 
-func (x *FitnessService_SendChatMessageHTTPClient) Recv() (*ChatEvent, error) {
-	m := new(ChatEvent)
+func (x *FitnessService_SendChatMessageHTTPClient) Recv() (*SendChatMessageResponse, error) {
+	m := new(SendChatMessageResponse)
 	if err := x.ClientStream.Recv(m); err != nil {
 		return nil, err
 	}
@@ -330,8 +329,8 @@ func (x *FitnessService_SendChatMessageHTTPClient) Recv() (*ChatEvent, error) {
 }
 
 // CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
-func (c *FitnessServiceHTTPClientImpl) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...http.CallOption) (*WorkoutLog, error) {
-	var out WorkoutLog
+func (c *FitnessServiceHTTPClientImpl) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...http.CallOption) (*CreateWorkoutLogResponse, error) {
+	var out CreateWorkoutLogResponse
 	pattern := "/v1/fitness/workouts"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("log"))
 	opts = append([]http.CallOption{
@@ -348,8 +347,8 @@ func (c *FitnessServiceHTTPClientImpl) CreateWorkoutLog(ctx context.Context, in 
 }
 
 // DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
-func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...http.CallOption) (*DeleteWorkoutLogResponse, error) {
+	var out DeleteWorkoutLogResponse
 	pattern := "/v1/fitness/workouts/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -367,8 +366,8 @@ func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in 
 // GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
 // profile and recent workout logs, archives the previous active plan, and
 // stores the new plan as active.
-func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*TrainingPlan, error) {
-	var out TrainingPlan
+func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*GenerateTrainingPlanResponse, error) {
+	var out GenerateTrainingPlanResponse
 	pattern := "/v1/fitness/plans/generate"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -386,8 +385,8 @@ func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context,
 
 // GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
 // onboarding.
-func (c *FitnessServiceHTTPClientImpl) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...http.CallOption) (*UserProfile, error) {
-	var out UserProfile
+func (c *FitnessServiceHTTPClientImpl) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...http.CallOption) (*GetProfileResponse, error) {
+	var out GetProfileResponse
 	pattern := "/v1/fitness/profile"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -403,8 +402,8 @@ func (c *FitnessServiceHTTPClientImpl) GetProfile(ctx context.Context, in *GetPr
 }
 
 // GetTrainingPlan GetTrainingPlan returns a plan by id.
-func (c *FitnessServiceHTTPClientImpl) GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...http.CallOption) (*TrainingPlan, error) {
-	var out TrainingPlan
+func (c *FitnessServiceHTTPClientImpl) GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...http.CallOption) (*GetTrainingPlanResponse, error) {
+	var out GetTrainingPlanResponse
 	pattern := "/v1/fitness/plans/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -421,8 +420,8 @@ func (c *FitnessServiceHTTPClientImpl) GetTrainingPlan(ctx context.Context, in *
 
 // ListChatMessages ListChatMessages returns persisted conversation history in chronological
 // order.
-func (c *FitnessServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...http.CallOption) (*ChatMessageSet, error) {
-	var out ChatMessageSet
+func (c *FitnessServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...http.CallOption) (*ListChatMessagesResponse, error) {
+	var out ListChatMessagesResponse
 	pattern := "/v1/fitness/chat/messages"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -438,8 +437,8 @@ func (c *FitnessServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in 
 }
 
 // ListTrainingPlans ListTrainingPlans returns plans newest first.
-func (c *FitnessServiceHTTPClientImpl) ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...http.CallOption) (*TrainingPlanSet, error) {
-	var out TrainingPlanSet
+func (c *FitnessServiceHTTPClientImpl) ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...http.CallOption) (*ListTrainingPlansResponse, error) {
+	var out ListTrainingPlansResponse
 	pattern := "/v1/fitness/plans"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -456,8 +455,8 @@ func (c *FitnessServiceHTTPClientImpl) ListTrainingPlans(ctx context.Context, in
 
 // ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
 // narrows the result to one plan.
-func (c *FitnessServiceHTTPClientImpl) ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...http.CallOption) (*WorkoutLogSet, error) {
-	var out WorkoutLogSet
+func (c *FitnessServiceHTTPClientImpl) ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...http.CallOption) (*ListWorkoutLogsResponse, error) {
+	var out ListWorkoutLogsResponse
 	pattern := "/v1/fitness/workouts"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -473,8 +472,8 @@ func (c *FitnessServiceHTTPClientImpl) ListWorkoutLogs(ctx context.Context, in *
 }
 
 // SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
-func (c *FitnessServiceHTTPClientImpl) SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...http.CallOption) (*UserProfile, error) {
-	var out UserProfile
+func (c *FitnessServiceHTTPClientImpl) SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...http.CallOption) (*SaveProfileResponse, error) {
+	var out SaveProfileResponse
 	pattern := "/v1/fitness/profile"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("profile"))
 	opts = append([]http.CallOption{

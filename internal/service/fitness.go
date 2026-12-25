@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/samber/lo"
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -25,39 +24,39 @@ func NewFitnessService(uc *biz.FitnessUsecase) *FitnessService {
 }
 
 // GetProfile returns the current profile.
-func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest) (*v1.UserProfile, error) {
+func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest) (*v1.GetProfileResponse, error) {
 	profile, err := s.uc.GetProfile(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return convertUserProfile(profile), nil
+	return &v1.GetProfileResponse{Profile: convertUserProfile(profile)}, nil
 }
 
 // SaveProfile creates or updates the current profile.
-func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.UserProfile, error) {
+func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.SaveProfileResponse, error) {
 	profile, err := s.uc.SaveProfile(ctx, convertUserProfileDO(req.GetProfile()))
 	if err != nil {
 		return nil, err
 	}
-	return convertUserProfile(profile), nil
+	return &v1.SaveProfileResponse{Profile: convertUserProfile(profile)}, nil
 }
 
 // GenerateTrainingPlan generates and activates a plan.
-func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.TrainingPlan, error) {
+func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
 	plan, err := s.uc.GeneratePlan(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return convertTrainingPlan(plan), nil
+	return &v1.GenerateTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
 }
 
 // ListTrainingPlans returns plans newest first.
-func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.TrainingPlanSet, error) {
+func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
 	plans, err := s.uc.ListPlans(ctx, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
-	return &v1.TrainingPlanSet{
+	return &v1.ListTrainingPlansResponse{
 		Plans: lo.Map(plans, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
 			return convertTrainingPlan(plan)
 		}),
@@ -65,7 +64,7 @@ func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrai
 }
 
 // GetTrainingPlan returns one plan by id.
-func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainingPlanRequest) (*v1.TrainingPlan, error) {
+func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainingPlanRequest) (*v1.GetTrainingPlanResponse, error) {
 	id, err := parseUUID(req.GetId())
 	if err != nil {
 		return nil, biz.ErrPlanInvalid
@@ -74,20 +73,20 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 	if err != nil {
 		return nil, err
 	}
-	return convertTrainingPlan(plan), nil
+	return &v1.GetTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
 }
 
 // CreateWorkoutLog persists one workout entry.
-func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.WorkoutLog, error) {
+func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.CreateWorkoutLogResponse, error) {
 	log, err := s.uc.CreateWorkoutLog(ctx, convertWorkoutLogDO(req.GetLog()))
 	if err != nil {
 		return nil, err
 	}
-	return convertWorkoutLog(log), nil
+	return &v1.CreateWorkoutLogResponse{Log: convertWorkoutLog(log)}, nil
 }
 
 // ListWorkoutLogs returns recent workout entries.
-func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkoutLogsRequest) (*v1.WorkoutLogSet, error) {
+func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkoutLogsRequest) (*v1.ListWorkoutLogsResponse, error) {
 	var planID *uuid.UUID
 	if req.GetPlanId() != "" {
 		parsed, err := parseUUID(req.GetPlanId())
@@ -100,7 +99,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 	if err != nil {
 		return nil, err
 	}
-	return &v1.WorkoutLogSet{
+	return &v1.ListWorkoutLogsResponse{
 		Logs: lo.Map(logs, func(log *biz.WorkoutLog, _ int) *v1.WorkoutLog {
 			return convertWorkoutLog(log)
 		}),
@@ -108,7 +107,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 }
 
 // DeleteWorkoutLog removes a workout entry.
-func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWorkoutLogRequest) (*emptypb.Empty, error) {
+func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWorkoutLogRequest) (*v1.DeleteWorkoutLogResponse, error) {
 	id, err := parseUUID(req.GetId())
 	if err != nil {
 		return nil, biz.ErrWorkoutInvalid
@@ -116,16 +115,16 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 	if err := s.uc.DeleteWorkoutLog(ctx, id); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &v1.DeleteWorkoutLogResponse{}, nil
 }
 
 // ListChatMessages returns chronological chat history.
-func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ChatMessageSet, error) {
+func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
 	messages, err := s.uc.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
-	return &v1.ChatMessageSet{
+	return &v1.ListChatMessagesResponse{
 		Messages: lo.Map(messages, func(message *biz.ChatMessage, _ int) *v1.ChatMessage {
 			return convertChatMessage(message)
 		}),
@@ -145,13 +144,13 @@ func (s *FitnessService) SendChatMessage(
 			if delta == "" {
 				return nil
 			}
-			return stream.Send(&v1.ChatEvent{Delta: delta})
+			return stream.Send(&v1.SendChatMessageResponse{Delta: delta})
 		},
 	)
 	if err != nil {
 		return err
 	}
-	return stream.Send(&v1.ChatEvent{
+	return stream.Send(&v1.SendChatMessageResponse{
 		Message: convertChatMessage(assistant),
 		Done:    true,
 	})
