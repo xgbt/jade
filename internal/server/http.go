@@ -14,7 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func NewHTTPServer(c *conf.Server, fitness *service.FitnessService) *http.Server {
+func NewHTTPServer(c *conf.Server, fitness *service.FitnessService, ai *service.AIService) *http.Server {
 	var opts = []http.ServerOption{
 		http.Middleware(
 			recovery.Recovery(),
@@ -40,6 +40,7 @@ func NewHTTPServer(c *conf.Server, fitness *service.FitnessService) *http.Server
 	}
 	srv := http.NewServer(opts...)
 	v1.RegisterFitnessServiceHTTPServer(srv, fitness)
+	v1.RegisterAIServiceHTTPServer(srv, ai)
 	srv.HandleFunc("/healthz", func(w stdhttp.ResponseWriter, _ *stdhttp.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(stdhttp.StatusOK)

@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
 
-// FitnessService 暴露四表 MVP 闭环：身体档案 -> 训练计划 -> 训练记录 -> AI 复盘。
+// FitnessService 暴露身体档案、训练计划与训练记录；依赖大模型的能力见 AIService。
 // 在加入鉴权之前，它有意保持单档案设计。
 service FitnessService {
   // GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
@@ -23,15 +23,6 @@ service FitnessService {
     option (google.api.http) = {
       put: "/v1/fitness/profile"
       body: "profile"
-    };
-  }
-
-  // GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-  // 将之前的生效计划归档，并把新计划保存为生效状态。
-  rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (GenerateTrainingPlanResponse) {
-    option (google.api.http) = {
-      post: "/v1/fitness/plans/generate"
-      body: "*"
     };
   }
 
@@ -70,19 +61,31 @@ service FitnessService {
       delete: "/v1/fitness/workouts/{id}"
     };
   }
+}
+
+// AIService 承载依赖大模型的能力：生成训练计划与 AI 教练对话。
+service AIService {
+  // GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+  // 将之前的生效计划归档，并把新计划保存为生效状态。
+  rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (GenerateTrainingPlanResponse) {
+    option (google.api.http) = {
+      post: "/v1/ai/plan/generate"
+      body: "*"
+    };
+  }
 
   // ListChatMessages 按时间顺序返回持久化的对话历史。
   rpc ListChatMessages(ListChatMessagesRequest) returns (ListChatMessagesResponse) {
     option (google.api.http) = {
-      get: "/v1/fitness/chat/messages"
+      get: "/v1/ai/chat/messages"
     };
   }
 
-  // SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+  // SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
   // 通过 SSE 流式输出助手增量内容，并持久化最终回复。
   rpc SendChatMessage(SendChatMessageRequest) returns (stream SendChatMessageResponse) {
     option (google.api.http) = {
-      post: "/v1/fitness/chat/stream"
+      post: "/v1/ai/chat/stream"
       body: "*"
     };
   }

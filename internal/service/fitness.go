@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// FitnessService 负责 fitness DTO 与域用例之间的适配。
+// FitnessService 负责身体档案、训练计划、训练记录的 DTO 与域用例之间的适配；依赖大模型的能力见 AIService。
 type FitnessService struct {
 	v1.UnimplementedFitnessServiceServer
 
@@ -36,14 +36,6 @@ func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileReq
 		return nil, err
 	}
 	return &v1.SaveProfileResponse{Profile: toUserProfileDTO(profile)}, nil
-}
-
-func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
-	plan, err := s.uc.GeneratePlan(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return &v1.GenerateTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
 }
 
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
@@ -107,42 +99,6 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 		return nil, err
 	}
 	return &v1.DeleteWorkoutLogResponse{}, nil
-}
-
-func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
-	messages, err := s.uc.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
-	if err != nil {
-		return nil, err
-	}
-	return &v1.ListChatMessagesResponse{
-		Messages: lo.Map(messages, func(message *biz.ChatMessage, _ int) *v1.ChatMessage {
-			return toChatMessageDTO(message)
-		}),
-	}, nil
-}
-
-func (s *FitnessService) SendChatMessage(
-	req *v1.SendChatMessageRequest,
-	stream v1.FitnessService_SendChatMessageServer,
-) error {
-	assistant, err := s.uc.Chat(
-		stream.Context(),
-		req.GetSessionId(),
-		req.GetContent(),
-		func(delta string) error {
-			if delta == "" {
-				return nil
-			}
-			return stream.Send(&v1.SendChatMessageResponse{Delta: delta})
-		},
-	)
-	if err != nil {
-		return err
-	}
-	return stream.Send(&v1.SendChatMessageResponse{
-		Message: toChatMessageDTO(assistant),
-		Done:    true,
-	})
 }
 
 func parseUUID(raw string) (uuid.UUID, error) {
@@ -239,18 +195,5 @@ func toWorkoutLogDO(in *v1.WorkoutLog) *biz.WorkoutLog {
 		WeightKg: in.GetWeightKg(),
 		Reps:     int(in.GetReps()),
 		RPE:      in.GetRpe(),
-	}
-}
-
-func toChatMessageDTO(in *biz.ChatMessage) *v1.ChatMessage {
-	if in == nil {
-		return nil
-	}
-	return &v1.ChatMessage{
-		Id:        in.ID.String(),
-		SessionId: in.SessionID,
-		Role:      in.Role,
-		Content:   in.Content,
-		CreatedAt: timestamppb.New(in.CreatedAt),
 	}
 }

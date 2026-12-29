@@ -57,7 +57,7 @@ func assertNoImports(t *testing.T, dir string, forbidden map[string]string) {
 }
 
 // TestBizHasNoConversionOrOuterDependencies 守住 biz 层只依赖领域对象：
-// 不能导入 data/ent/service/server 或持久化驱动，api 仅允许在 fitness_types.go
+// 不能导入 data/ent/service/server 或持久化驱动，api 仅允许在 fitness.go
 // 里用于 error reason 枚举。
 func TestBizHasNoConversionOrOuterDependencies(t *testing.T) {
 	assertNoImports(t, "../biz", map[string]string{
@@ -71,7 +71,7 @@ func TestBizHasNoConversionOrOuterDependencies(t *testing.T) {
 	})
 
 	for _, file := range directGoFiles(t, "../biz") {
-		if filepath.Base(file) == "fitness_types.go" {
+		if filepath.Base(file) == "fitness.go" {
 			continue
 		}
 		for _, imp := range imports(t, file) {

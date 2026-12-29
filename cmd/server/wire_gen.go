@@ -37,15 +37,17 @@ func wireApp(confServer *conf.Server, confData *conf.Data, ai *conf.AI, logger *
 		WorkoutLogRepo:   workoutLogRepo,
 		ChatMessageRepo:  chatMessageRepo,
 	}
+	fitnessUsecase := biz.NewFitnessUsecase(repoOptions)
+	fitnessService := service.NewFitnessService(fitnessUsecase)
 	agent, err := biz.NewFitnessAgent(ai)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
-	fitnessUsecase := biz.NewFitnessUsecase(repoOptions, agent)
-	fitnessService := service.NewFitnessService(fitnessUsecase)
-	grpcServer := server.NewGRPCServer(confServer, fitnessService)
-	httpServer := server.NewHTTPServer(confServer, fitnessService)
+	aiUsecase := biz.NewAIUsecase(repoOptions, agent)
+	aiService := service.NewAIService(aiUsecase)
+	grpcServer := server.NewGRPCServer(confServer, fitnessService, aiService)
+	httpServer := server.NewHTTPServer(confServer, fitnessService, aiService)
 	app := newApp(logger, grpcServer, httpServer)
 	return app, func() {
 		cleanup()

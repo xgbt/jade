@@ -58,8 +58,8 @@ cmd/server/               main.go + Wire 注入（wire.go / wire_gen.go）
 configs/                  config.yaml。无真实密钥。
 internal/conf/            conf.proto 与生成代码（Server / Data / AI）
 internal/server/          HTTP/gRPC server、中间件、CORS、/healthz
-internal/service/         FitnessService：DTO ↔ DO、SSE 流式适配
-internal/biz/             DO、Repo 接口、FitnessUsecase、Eino Agent 与三路状态图
+internal/service/         FitnessService / AIService：DTO ↔ DO，AIService 负责 SSE 流式适配
+internal/biz/             DO、Repo 接口、FitnessUsecase / AIUsecase、Eino Agent 与三路状态图
 internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
 internal/data/ent/schema/ 四张核心表的 Ent schema
 internal/archtest/        用 AST 强制分层依赖边界的测试
@@ -76,16 +76,24 @@ openapi.yaml              make api 生成的 OpenAPI
 - 四张核心表：`user_profile`（单档案）、`training_plans`（`plan_json` 为结构化周计划，
   同一时间仅一个 `active`，新计划创建时旧计划归档）、`workout_logs`、`chat_messages`。
   `internal/data` 有测试断言 schema 仅有这四张表——新增表会打破它，需同步评估。
-- `FitnessUsecase`（`internal/biz/fitness_usecase.go`）编排用例：校验输入 → 读取档案/当前计划/
-  近期日志（日志 30 条、历史消息 50 条）→ 调用 `Agent` 接口 → 持久化。业务错误为
-  `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
+- 用例按是否依赖 AI 拆成两个：`FitnessUsecase`（`internal/biz/fitness.go`）只持有 repo，负责
+  身体档案、计划查询与训练记录的校验和读写；`AIUsecase`（`internal/biz/ai.go`）依赖 `Agent`，
+  负责 AI 计划生成与 AI 教练对话。
+- `AIUsecase.GeneratePlan`：读取档案/当前计划/近期日志（日志 30 条）→ `Agent.GeneratePlan` →
+  `validateGeneratedPlan` → 保存为生效计划（旧计划归档）。
+- `AIUsecase.Chat`：组装档案/计划/训练记录上下文，调用 `Agent.Chat`，
+  并持久化用户消息与助手回复（历史消息 50 条）。
+- 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
   `Err<Resource><Cause>` 变量。
 - Agent 边界是 `biz.Agent` 接口（`Chat(ctx, AgentChatInput, emit func(string) error)` 与
   `GeneratePlan(ctx, AgentContext)`），由 `einoFitnessAgent` 实现；测试用 fake Agent 替换。
-- 对话流：`service.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧
-  `delta`），结束后发一条带 `done: true` 的最终 `message` 帧；用户消息与助手最终回复都持久化。
+  `AIUsecase` 依赖这个接口，Agent 的具体实现由 Wire 在 `cmd` 注入。
+- gRPC/HTTP 服务与 usecase 一一对应：`FitnessService`（`/v1/fitness/*`）、`AIService`
+  （`POST /v1/ai/plan/generate`、`/v1/ai/chat/*`）。
+  `AIService.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧 `delta`），结束后发一条
+  带 `done: true` 的最终 `message` 帧；用户消息与助手最终回复都持久化。
 
-### Eino 编排（`internal/biz/fitness_agent.go`、`fitness_agent_graph.go`）
+### Eino 编排（`internal/biz/agent.go`、`agent_graph.go`、`agent_prompt.go`）
 
 - **对话**：`compose.Graph` 三路状态图 `prepare → router → chitchat | personal_data | fitness_knowledge → finalize`。
   路由 `classifyAgentRoute` 当前是关键词确定性实现，低置信度默认落到 `fitness_knowledge`。
@@ -93,10 +101,10 @@ openapi.yaml              make api 生成的 OpenAPI
   通过 `adk.WithSessionValues` 把 `Profile` / `Plan` / `Logs` 注入 System Prompt（见 `coachInstruction`）。
   单次运行的中间态在 `agentRunState` 中，经 `compose.ProcessState` 读写，仅 Run 内有效、并发隔离。
 - **计划生成**：独立的 `planModel`（DeepSeek `response_format: json_object`），System Prompt 附带
-  完整 JSON Schema，输出解析为 `GeneratedPlan`，再由 usecase 校验（`validateGeneratedPlan`）。
+  完整 JSON Schema，输出解析为 `GeneratedPlan`，再由 `AIUsecase` 校验（`validateGeneratedPlan`）。
   模型配置：`plan_model` 为空时复用 `chat_model`，默认 `deepseek-flash`。
 - 新增图节点/分支时保持“只在锁内复制状态、不在耗时推理期间持有状态锁”的模式，并补充
-  `fitness_agent_graph_test.go` 的并发与路由测试。
+  `agent_graph_test.go` 的并发与路由测试。
 
 ### 知识库（RAG）边界
 
@@ -128,7 +136,7 @@ openapi.yaml              make api 生成的 OpenAPI
 | data    | PO   | DO ↔ PO            | DTO                     |
 
 - `service` imports `api/...` (DTO) and `biz` (DO). Never `data`.
-- `biz` imports `api/...` only for error reason enums (currently in `fitness_types.go`). Never `service`,
+- `biz` imports `api/...` only for error reason enums (currently in `fitness.go`). Never `service`,
   never `data`. The repo interface declared here is the inversion seam.
 - `data` imports `biz` to implement the repo interface. Never `service`, never DTOs.
 - `cmd` is the only place that wires all layers via Wire.
@@ -138,22 +146,24 @@ openapi.yaml              make api 生成的 OpenAPI
 
 ### Layer responsibilities
 
-**service (DTO ↔ DO)**（`internal/service/fitness.go`）
+**service (DTO ↔ DO)**（`internal/service/fitness.go`、`ai.go`）
 
 - `to<Resource>DO` 把请求 proto 转为 DO；`to<Resource>DTO`（以及 `to<Resource><Part>DTO`）
   把 DO 映射回 proto 响应。按目标命名（`DO` / `DTO`）而非通用 `convert...`。
-- 嵌入 `UnimplementedFitnessServiceServer`。在边界校验输入（如 `parseUUID`），返回 `biz` 错误。
-- SSE：Web 端走 `SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
-- `FitnessService` 直接依赖具体 `*biz.FitnessUsecase`；service 测试在 fake 仓储 + fake Agent 之上
-  构建真实 usecase 来测转换、校验与 SSE 分帧（`internal/service/fitness_test.go`）。
+- 嵌入对应服务的 `Unimplemented*Server`。在边界校验输入
+  （如 `parseUUID`），返回 `biz` 错误。
+- SSE：Web 端走 `AIService.SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
+- 每个 service 直接依赖对应的 `*biz.<Name>Usecase`；service 测试在 fake 仓储 + fake Agent 之上
+  构建真实 usecase 来测转换、校验与 SSE 分帧（`internal/service/fitness_test.go`、`ai_test.go`，
+  测试替身共用 `fitness_test.go` 里的一份）。
 
 **biz (DO only)**（`internal/biz/`）
 
 - 拥有 DO（无 proto、无存储 tag）、usecase、repo 接口（`UserProfileRepo` / `TrainingPlanRepo` /
   `WorkoutLogRepo` / `ChatMessageRepo`）、领域校验与 Agent 编排。
 - 不放跨层转换函数；DTO ↔ DO 在 `service`，PO ↔ DO 在 `data`。
-- `RepoOptions` 聚合所有 repo 接口并通过 `wire.Struct` 注入 `NewFitnessUsecase`。
-- `ProviderSet` 注册 `RepoOptions`、`NewFitnessUsecase`、`NewFitnessAgent`。
+- `RepoOptions` 聚合所有 repo 接口，并通过 `wire.Struct` 注入 `NewFitnessUsecase` 与 `NewAIUsecase`。
+- `ProviderSet` 注册 `RepoOptions`、`NewFitnessUsecase`、`NewAIUsecase` 与 `NewFitnessAgent`。
 
 **data (DO ↔ PO)**（`internal/data/`）
 
