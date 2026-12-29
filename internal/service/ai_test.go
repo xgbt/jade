@@ -67,7 +67,7 @@ func TestGenerateTrainingPlanWrapsAgentError(t *testing.T) {
 	}
 }
 
-// newTestAIService 在 fake 仓储 / Agent 之上构建真实的 biz.AIUsecase。
+// newTestAIService 在 fake 仓储 / Agent 之上构建真实的计划与对话用例。
 func newTestAIService(configure func(*testDeps)) *AIService {
 	deps := &testDeps{
 		profiles: &stubProfileRepo{},
@@ -79,13 +79,11 @@ func newTestAIService(configure func(*testDeps)) *AIService {
 	if configure != nil {
 		configure(deps)
 	}
-	uc := biz.NewAIUsecase(&biz.RepoOptions{
-		UserProfileRepo:  deps.profiles,
-		TrainingPlanRepo: deps.plans,
-		WorkoutLogRepo:   deps.workouts,
-		ChatMessageRepo:  deps.chat,
-	}, deps.agent)
-	return NewAIService(uc)
+	loader := biz.NewContextLoader(deps.profiles, deps.plans, deps.workouts)
+	return NewAIService(
+		biz.NewTrainingPlanUsecase(deps.plans, loader, deps.agent),
+		biz.NewChatUsecase(deps.chat, loader, deps.agent),
+	)
 }
 
 func TestListChatMessages(t *testing.T) {

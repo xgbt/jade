@@ -16,8 +16,8 @@ import (
 
 // --- biz 仓储接口与 Agent 的测试替身 ---
 //
-// FitnessService 依赖具体的 *biz.FitnessUsecase，因此 service 测试在 fake 仓储与
-// fake Agent 之上构建真实 usecase。biz 层测试覆盖用例规则本身；这里覆盖传输层边界的
+// FitnessService 依赖具体的 *biz.*Usecase，因此 service 测试在 fake 仓储与
+// fake Agent 之上构建真实用例。biz 层测试覆盖用例规则本身；这里覆盖传输层边界的
 // DTO 转换与输入校验。对话相关测试见 ai_test.go。
 
 type stubProfileRepo struct {
@@ -164,7 +164,7 @@ type testDeps struct {
 	agent    *stubAgent
 }
 
-// newTestService 在 fake 仓储 / Agent 之上构建真实的 biz.FitnessUsecase，
+// newTestService 在 fake 仓储 / Agent 之上构建真实的域用例，
 // 并包装成被测的传输层适配器。
 func newTestService(configure func(*testDeps)) *FitnessService {
 	deps := &testDeps{
@@ -177,12 +177,12 @@ func newTestService(configure func(*testDeps)) *FitnessService {
 	if configure != nil {
 		configure(deps)
 	}
-	uc := biz.NewFitnessUsecase(&biz.RepoOptions{
-		UserProfileRepo:  deps.profiles,
-		TrainingPlanRepo: deps.plans,
-		WorkoutLogRepo:   deps.workouts,
-	})
-	return NewFitnessService(uc)
+	loader := biz.NewContextLoader(deps.profiles, deps.plans, deps.workouts)
+	return NewFitnessService(
+		biz.NewUserProfileUsecase(deps.profiles),
+		biz.NewTrainingPlanUsecase(deps.plans, loader, deps.agent),
+		biz.NewWorkoutLogUsecase(deps.workouts, deps.plans),
+	)
 }
 
 func validProfile(id uuid.UUID) *biz.UserProfile {

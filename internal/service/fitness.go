@@ -15,15 +15,21 @@ import (
 type FitnessService struct {
 	v1.UnimplementedFitnessServiceServer
 
-	uc *biz.FitnessUsecase
+	profiles *biz.UserProfileUsecase
+	plans    *biz.TrainingPlanUsecase
+	workouts *biz.WorkoutLogUsecase
 }
 
-func NewFitnessService(uc *biz.FitnessUsecase) *FitnessService {
-	return &FitnessService{uc: uc}
+func NewFitnessService(
+	profiles *biz.UserProfileUsecase,
+	plans *biz.TrainingPlanUsecase,
+	workouts *biz.WorkoutLogUsecase,
+) *FitnessService {
+	return &FitnessService{profiles: profiles, plans: plans, workouts: workouts}
 }
 
 func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest) (*v1.GetProfileResponse, error) {
-	profile, err := s.uc.GetProfile(ctx)
+	profile, err := s.profiles.GetProfile(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +37,7 @@ func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest
 }
 
 func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.SaveProfileResponse, error) {
-	profile, err := s.uc.SaveProfile(ctx, toUserProfileDO(req.GetProfile()))
+	profile, err := s.profiles.SaveProfile(ctx, toUserProfileDO(req.GetProfile()))
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +45,7 @@ func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileReq
 }
 
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
-	plans, err := s.uc.ListPlans(ctx, int(req.GetPageSize()))
+	plans, err := s.plans.ListPlans(ctx, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +61,7 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 	if err != nil {
 		return nil, biz.ErrPlanInvalid
 	}
-	plan, err := s.uc.GetPlan(ctx, id)
+	plan, err := s.plans.GetPlan(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +73,7 @@ func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWor
 	if err != nil {
 		return nil, err
 	}
-	log, err = s.uc.CreateWorkoutLog(ctx, log)
+	log, err = s.workouts.CreateWorkoutLog(ctx, log)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +89,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 		}
 		planID = &parsed
 	}
-	logs, err := s.uc.ListWorkoutLogs(ctx, planID, int(req.GetPageSize()))
+	logs, err := s.workouts.ListWorkoutLogs(ctx, planID, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +105,7 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 	if err != nil {
 		return nil, biz.ErrWorkoutInvalid
 	}
-	if err := s.uc.DeleteWorkoutLog(ctx, id); err != nil {
+	if err := s.workouts.DeleteWorkoutLog(ctx, id); err != nil {
 		return nil, err
 	}
 	return &v1.DeleteWorkoutLogResponse{}, nil

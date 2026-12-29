@@ -19,7 +19,7 @@ Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor，默认 SQLit
 ```bash
 go run ./cmd/server -conf ./configs   # HTTP :8000 / gRPC :9000 / GET /healthz
 go test ./...                         # 全部 Go 测试
-go test ./internal/biz -run TestFitnessUsecaseCoreLoop -v   # 单个测试
+go test ./internal/biz -run TestCoreLoop -v   # 单个测试
 JADE_TEST_PG_DSN='postgres://...' go test ./internal/data -run TestFitnessRepoContractPostgres -v
 make verify                           # go test + go build(→bin/) + 前端 npm run build
 make build
@@ -59,8 +59,8 @@ configs/                  config.yaml。无真实密钥。
 internal/conf/            conf.proto 与生成代码（Server / Data / AI）
 internal/server/          HTTP/gRPC server、中间件、CORS、/healthz
 internal/service/         FitnessService / AIService：DTO ↔ DO，AIService 负责 SSE 流式适配
-internal/biz/             DO、Repo 接口、FitnessUsecase / AIUsecase、Agent 接口与领域校验
-internal/agent/           biz.Agent 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
+internal/biz/             按领域拆分的 DO、Repo 接口、Usecase、Agent 端口与领域校验
+internal/agent/           biz.PlanGenerator / biz.Coach 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
 internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
 internal/data/ent/schema/ 四张核心表的 Ent schema
 web/                      React + Vite + Tailwind 移动端；web/android 为 Capacitor 工程
@@ -76,21 +76,22 @@ openapi.yaml              make api 生成的 OpenAPI
 - 四张核心表：`user_profile`（单档案）、`training_plans`（`plan_json` 为结构化周计划，
   同一时间仅一个 `active`，新计划创建时旧计划归档）、`workout_logs`、`chat_messages`。
   `internal/data` 有测试断言 schema 仅有这四张表——新增表会打破它，需同步评估。
-- 用例按是否依赖 AI 拆成两个：`FitnessUsecase`（`internal/biz/fitness.go`）只持有 repo，负责
-  身体档案、计划查询与训练记录的校验和读写；`AIUsecase`（`internal/biz/ai.go`）依赖 `Agent`，
-  负责 AI 计划生成与 AI 教练对话。
-- `AIUsecase.GeneratePlan`：读取档案/当前计划/近期日志（日志 30 条）→ `Agent.GeneratePlan` →
-  `validatePlanSpec` → 包装为 `TrainingPlan` 保存为生效计划（旧计划归档）。
-- `AIUsecase.Chat`：组装档案/计划/训练记录上下文，调用 `Agent.Chat`，
+- 用例按领域对象/业务拆分（`internal/biz/` 单包多文件）：`profile.go`（`UserProfileUsecase`）、
+  `plan.go`（`TrainingPlanUsecase`）、`workout.go`（`WorkoutLogUsecase`）、`chat.go`（`ChatUsecase`）；
+  `coach_context.go` 的 `ContextLoader` 统一装配计划生成与对话共用的档案/生效计划/近期日志读模型。
+- `TrainingPlanUsecase.GeneratePlan`：`ContextLoader.Load`（日志 30 条）→ `PlanGenerator.GeneratePlan` →
+  `PlanSpec.Validate` → 包装为 `TrainingPlan` 保存为生效计划（旧计划归档）。
+- `ChatUsecase.Chat`：`ContextLoader.Load` 组装档案/计划/训练记录上下文，调用 `Coach.Chat`，
   并持久化用户消息与助手回复（历史消息 50 条）。
 - 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
-  `Err<Resource><Cause>` 变量。
-- Agent 边界是 `biz.Agent` 接口（`Chat(ctx, AgentChatInput, emit func(string) error)` 与
-  `GeneratePlan(ctx, AgentContext)`），实现位于 `internal/agent`：`einoFitnessAgent`（DeepSeek +
-  Eino ADK）与确定性 `mockAgent`，由 `NewFitnessAgent` 按 `conf.AI` 选择；测试用 fake Agent 替换。
-  `AIUsecase` 只依赖接口，具体实现由 `agent.ProviderSet` 经 Wire 在 `cmd` 注入。
-- gRPC/HTTP 服务与 usecase 一一对应：`FitnessService`（`/v1/fitness/*`）、`AIService`
-  （`POST /v1/ai/plan/generate`、`/v1/ai/chat/*`）。
+  `Err<Resource><Cause>` 变量（随各领域文件定义）。
+- Agent 边界拆成两个消费方端口：`biz.PlanGenerator`（`GeneratePlan(ctx, AgentContext)`）与
+  `biz.Coach`（`Chat(ctx, AgentChatInput, emit func(string) error)`），声明在 `internal/biz/agent.go`。
+  实现位于 `internal/agent`：`einoFitnessAgent`（DeepSeek + Eino ADK）与确定性 `mockAgent`，
+  由 `NewFitnessAgent` 按 `conf.AI` 选择，再由 `agent.ProviderSet` 经 Wire 分别绑定到两个端口；
+  测试用 fake 替换。
+- gRPC/HTTP 服务按 API 面分组：`FitnessService`（`/v1/fitness/*`，注入档案/计划/训练记录三个领域用例）、
+  `AIService`（`POST /v1/ai/plan/generate`、`/v1/ai/chat/*`，注入 `TrainingPlanUsecase` 与 `ChatUsecase`）。
   `AIService.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧 `delta`），结束后发一条
   带 `done: true` 的最终 `message` 帧；用户消息与助手最终回复都持久化。
 
@@ -100,7 +101,7 @@ openapi.yaml              make api 生成的 OpenAPI
   通过 `adk.WithSessionValues` 把 `Profile` / `Plan` / `Logs` 注入 System Prompt（见 `coachInstruction`）。
   三路意图路由与工具编排按 `ROADMAP.md` 留到 P2 接入 RAG 时再引入 `compose.Graph`，避免空分支。
 - **计划生成**：独立的 `planModel`（DeepSeek `response_format: json_object`），System Prompt 附带
-  完整 JSON Schema，输出解析为 `PlanSpec`，再由 `AIUsecase` 校验（`validatePlanSpec`）。
+  完整 JSON Schema，输出解析为 `PlanSpec`，再由 `TrainingPlanUsecase` 调用 `PlanSpec.Validate` 校验。
   模型配置：`plan_model` 为空时复用 `chat_model`，默认 `deepseek-flash`。
 - **mock**：无 API Key 或显式 `provider=mock` 时使用确定性本地模型：对话按档案/计划/日志拼接可流式的
   中文建议，计划按 `DaysPerWeek` 生成固定动作模板，保证本地闭环可走通。
@@ -158,25 +159,27 @@ openapi.yaml              make api 生成的 OpenAPI
 - 嵌入对应服务的 `Unimplemented*Server`。在边界校验输入
   （如 `parseUUID`），返回 `biz` 错误。
 - SSE：Web 端走 `AIService.SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
-- 每个 service 直接依赖对应的 `*biz.<Name>Usecase`；service 测试在 fake 仓储 + fake Agent 之上
+- service 按 API 面分组并注入对应领域 usecase：`FitnessService` 依赖三个领域用例，
+  `AIService` 依赖 `TrainingPlanUsecase` 与 `ChatUsecase`；service 测试在 fake 仓储 + fake Agent 之上
   构建真实 usecase 来测转换、校验与 SSE 分帧（`internal/service/fitness_test.go`、`ai_test.go`，
   测试替身共用 `fitness_test.go` 里的一份）。
 
 **biz (DO only)**（`internal/biz/`）
 
-- 拥有 DO（无 proto、无存储 tag）、usecase、repo 接口（`UserProfileRepo` / `TrainingPlanRepo` /
-  `WorkoutLogRepo` / `ChatMessageRepo`）、领域校验与 Agent 编排。
+- 拥有 DO（无 proto、无存储 tag）、按领域拆分的 usecase、repo 接口（`UserProfileRepo` / `TrainingPlanRepo` /
+  `WorkoutLogRepo` / `ChatMessageRepo`）、领域对象校验（`Validate()`）与 Agent 端口。
 - 不放跨层转换函数；DTO ↔ DO 在 `service`，PO ↔ DO 在 `data`。
-- `RepoOptions` 聚合所有 repo 接口，并通过 `wire.Struct` 注入 `NewFitnessUsecase` 与 `NewAIUsecase`。
-- `ProviderSet` 注册 `RepoOptions`、`NewFitnessUsecase`、`NewAIUsecase`；`Agent` 实现由
+- 每个 usecase 构造函数显式声明所需 repo / 端口；跨领域读模型由 `ContextLoader` 提供。
+- `ProviderSet` 注册 `NewContextLoader` 与各领域用例构造函数；`PlanGenerator` / `Coach` 实现由
   `internal/agent` 的 `ProviderSet` 提供。
 - 用例规则测试在 `internal/biz/usecase_test.go`（内存 fake repo + fake Agent），覆盖核心闭环、
   校验错误与上下文装配。
 
 **agent (Agent 接口实现)**（`internal/agent/`）
 
-- 只实现 `biz.Agent`，不做领域校验与持久化；`NewFitnessAgent` 按 `conf.AI` 解析 provider
-  （`auto` / `deepseek` / `mock`）。`prompt.go` 负责提示词、上下文格式化与消息构造。
+- 只实现 `biz.PlanGenerator` 与 `biz.Coach`（`agent.Agent` 组合两者），不做领域校验与持久化；
+  `NewFitnessAgent` 按 `conf.AI` 解析 provider（`auto` / `deepseek` / `mock`）。
+  `prompt.go` 负责提示词、上下文格式化与消息构造。
 
 **data (DO ↔ PO)**（`internal/data/`）
 
@@ -200,8 +203,8 @@ openapi.yaml              make api 生成的 OpenAPI
 ### Add-a-resource checklist
 
 1. **DTO**：在 `api/fitness/v1/` 定义请求/响应与 RPC，再 `make api`（同时更新 `openapi.yaml`）。
-2. **DO + repo 接口**：在 `biz` 声明 DO、repo 接口，并在 `RepoOptions`/`ProviderSet` 增加；
-   构建 usecase 与错误变量。
+2. **DO + repo 接口 + usecase**：在 `biz` 按领域新增/扩展文件，声明 DO、repo 接口、`Validate()` 校验与
+   usecase，在 `ProviderSet` 注册构造函数，并增加错误变量。
 3. **Repo impl**：在 `data` 实现接口并返回 `biz.<Resource>Repo`；在 `data.ProviderSet` 注册；
    必要时更新 `internal/data/ent/schema` 并 `make generate`（注意四表断言测试）。
 4. **Service + 注册**：在 `internal/service` 实现方法并注册到 `service.ProviderSet`；

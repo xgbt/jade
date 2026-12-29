@@ -217,12 +217,21 @@ func newFakeDeps() *fakeDeps {
 	}
 }
 
-func (d *fakeDeps) options() *RepoOptions {
-	return &RepoOptions{
-		UserProfileRepo:  d.profiles,
-		TrainingPlanRepo: d.plans,
-		WorkoutLogRepo:   d.workouts,
-		ChatMessageRepo:  d.chat,
+// fakeUsecases 在共享的 fake 仓储 / Agent 之上装配各领域用例。
+type fakeUsecases struct {
+	profiles *UserProfileUsecase
+	plans    *TrainingPlanUsecase
+	workouts *WorkoutLogUsecase
+	chat     *ChatUsecase
+}
+
+func (d *fakeDeps) usecases() fakeUsecases {
+	loader := NewContextLoader(d.profiles, d.plans, d.workouts)
+	return fakeUsecases{
+		profiles: NewUserProfileUsecase(d.profiles),
+		plans:    NewTrainingPlanUsecase(d.plans, loader, d.agent),
+		workouts: NewWorkoutLogUsecase(d.workouts, d.plans),
+		chat:     NewChatUsecase(d.chat, loader, d.agent),
 	}
 }
 
@@ -234,15 +243,14 @@ func validProfile() *UserProfile {
 
 // --- 核心闭环 ---
 
-// TestFitnessUsecaseCoreLoop 覆盖：档案 → 生成计划 → 记录训练 → 对话 → 再生成计划。
-func TestFitnessUsecaseCoreLoop(t *testing.T) {
+// TestCoreLoop 覆盖：档案 → 生成计划 → 记录训练 → 对话 → 再生成计划。
+func TestCoreLoop(t *testing.T) {
 	ctx := context.Background()
 	deps := newFakeDeps()
-	fitness := NewFitnessUsecase(deps.options())
-	ai := NewAIUsecase(deps.options(), deps.agent)
+	ucs := deps.usecases()
 
 	// 1. 保存档案。
-	profile, err := fitness.SaveProfile(ctx, validProfile())
+	profile, err := ucs.profiles.SaveProfile(ctx, validProfile())
 	if err != nil {
 		t.Fatalf("SaveProfile() error = %v", err)
 	}
@@ -271,7 +279,7 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 			}},
 		}, nil
 	}
-	firstPlan, err := ai.GeneratePlan(ctx)
+	firstPlan, err := ucs.plans.GeneratePlan(ctx)
 	if err != nil {
 		t.Fatalf("first GeneratePlan() error = %v", err)
 	}
@@ -283,7 +291,7 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 	}
 
 	// 3. 记录训练：未指定计划时挂到当前生效计划，并补 now()。
-	log, err := fitness.CreateWorkoutLog(ctx, &WorkoutLog{Exercise: "深蹲", WeightKg: 40, Reps: 10, RPE: 8})
+	log, err := ucs.workouts.CreateWorkoutLog(ctx, &WorkoutLog{Exercise: "深蹲", WeightKg: 40, Reps: 10, RPE: 8})
 	if err != nil {
 		t.Fatalf("CreateWorkoutLog() error = %v", err)
 	}
@@ -293,7 +301,7 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 
 	// 4. 对话：Agent 拿到同一份上下文，用户与助手消息都持久化。
 	var streamed strings.Builder
-	reply, err := ai.Chat(ctx, "", "帮我复盘", func(delta string) error {
+	reply, err := ucs.chat.Chat(ctx, "", "帮我复盘", func(delta string) error {
 		streamed.WriteString(delta)
 		return nil
 	})
@@ -319,11 +327,11 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 	}
 
 	// 5. 再生成计划：旧计划归档，新计划激活，Agent 看到生效计划与训练记录。
-	secondPlan, err := ai.GeneratePlan(ctx)
+	secondPlan, err := ucs.plans.GeneratePlan(ctx)
 	if err != nil {
 		t.Fatalf("second GeneratePlan() error = %v", err)
 	}
-	plans, err := fitness.ListPlans(ctx, 0)
+	plans, err := ucs.plans.ListPlans(ctx, 0)
 	if err != nil {
 		t.Fatalf("ListPlans() error = %v", err)
 	}
@@ -339,7 +347,7 @@ func TestFitnessUsecaseCoreLoop(t *testing.T) {
 // --- 领域校验 ---
 
 func TestProfileValidation(t *testing.T) {
-	uc := NewFitnessUsecase(newFakeDeps().options())
+	uc := newFakeDeps().usecases().profiles
 	cases := []struct {
 		name    string
 		mutate  func(*UserProfile)
@@ -397,17 +405,18 @@ func TestWorkoutLogValidation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := validateWorkoutLog(tc.log)
+			err := tc.log.Validate()
 			if tc.wantErr != (err != nil) {
-				t.Fatalf("validateWorkoutLog() error = %v, wantErr %v", err, tc.wantErr)
+				t.Fatalf("Validate() error = %v, wantErr %v", err, tc.wantErr)
 			}
 			if tc.wantErr && !errors.Is(err, ErrWorkoutInvalid) {
-				t.Fatalf("validateWorkoutLog() error = %v, want ErrWorkoutInvalid", err)
+				t.Fatalf("Validate() error = %v, want ErrWorkoutInvalid", err)
 			}
 		})
 	}
-	if err := validateWorkoutLog(nil); !errors.Is(err, ErrWorkoutInvalid) {
-		t.Fatalf("validateWorkoutLog(nil) error = %v, want ErrWorkoutInvalid", err)
+	var nilLog *WorkoutLog
+	if err := nilLog.Validate(); !errors.Is(err, ErrWorkoutInvalid) {
+		t.Fatalf("nil Validate() error = %v, want ErrWorkoutInvalid", err)
 	}
 }
 
@@ -450,38 +459,39 @@ func TestPlanSpecValidation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			spec := valid()
 			tc.mutate(spec)
-			err := validatePlanSpec(spec)
+			err := spec.Validate()
 			if tc.wantErr != (err != nil) {
-				t.Fatalf("validatePlanSpec() error = %v, wantErr %v", err, tc.wantErr)
+				t.Fatalf("Validate() error = %v, wantErr %v", err, tc.wantErr)
 			}
 			if tc.wantErr && !errors.Is(err, ErrPlanInvalid) {
-				t.Fatalf("validatePlanSpec() error = %v, want ErrPlanInvalid", err)
+				t.Fatalf("Validate() error = %v, want ErrPlanInvalid", err)
 			}
 		})
 	}
-	if err := validatePlanSpec(nil); !errors.Is(err, ErrPlanInvalid) {
-		t.Fatalf("validatePlanSpec(nil) error = %v, want ErrPlanInvalid", err)
+	var nilSpec *PlanSpec
+	if err := nilSpec.Validate(); !errors.Is(err, ErrPlanInvalid) {
+		t.Fatalf("nil Validate() error = %v, want ErrPlanInvalid", err)
 	}
 }
 
-func TestFitnessUsecaseRejectsNilIDsAndClampsLimits(t *testing.T) {
+func TestUsecasesRejectNilIDsAndClampLimits(t *testing.T) {
 	ctx := context.Background()
 	deps := newFakeDeps()
-	uc := NewFitnessUsecase(deps.options())
+	ucs := deps.usecases()
 
-	if _, err := uc.GetPlan(ctx, uuid.Nil); !errors.Is(err, ErrPlanInvalid) {
+	if _, err := ucs.plans.GetPlan(ctx, uuid.Nil); !errors.Is(err, ErrPlanInvalid) {
 		t.Fatalf("GetPlan(nil) error = %v, want ErrPlanInvalid", err)
 	}
-	if err := uc.DeleteWorkoutLog(ctx, uuid.Nil); !errors.Is(err, ErrWorkoutInvalid) {
+	if err := ucs.workouts.DeleteWorkoutLog(ctx, uuid.Nil); !errors.Is(err, ErrWorkoutInvalid) {
 		t.Fatalf("DeleteWorkoutLog(nil) error = %v, want ErrWorkoutInvalid", err)
 	}
 	nilID := uuid.Nil
-	if _, err := uc.ListWorkoutLogs(ctx, &nilID, 10); !errors.Is(err, ErrPlanInvalid) {
+	if _, err := ucs.workouts.ListWorkoutLogs(ctx, &nilID, 10); !errors.Is(err, ErrPlanInvalid) {
 		t.Fatalf("ListWorkoutLogs(nil plan id) error = %v, want ErrPlanInvalid", err)
 	}
 
 	for _, limit := range []int{0, -1, 101} {
-		if _, err := uc.ListPlans(ctx, limit); err != nil {
+		if _, err := ucs.plans.ListPlans(ctx, limit); err != nil {
 			t.Fatalf("ListPlans(%d) error = %v", limit, err)
 		}
 		if deps.plans.lastListSize != defaultPlanLimit {
@@ -489,7 +499,7 @@ func TestFitnessUsecaseRejectsNilIDsAndClampsLimits(t *testing.T) {
 		}
 	}
 	for _, limit := range []int{0, 201} {
-		if _, err := uc.ListWorkoutLogs(ctx, nil, limit); err != nil {
+		if _, err := ucs.workouts.ListWorkoutLogs(ctx, nil, limit); err != nil {
 			t.Fatalf("ListWorkoutLogs(%d) error = %v", limit, err)
 		}
 		if deps.workouts.lastListLimit != defaultLogLimit {
@@ -505,7 +515,7 @@ func TestGeneratePlanErrors(t *testing.T) {
 
 	t.Run("profile not found", func(t *testing.T) {
 		deps := newFakeDeps()
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().plans
 		if _, err := uc.GeneratePlan(ctx); !errors.Is(err, ErrProfileNotFound) {
 			t.Fatalf("GeneratePlan() error = %v, want ErrProfileNotFound", err)
 		}
@@ -515,7 +525,7 @@ func TestGeneratePlanErrors(t *testing.T) {
 		deps := newFakeDeps()
 		deps.profiles.profile = validProfile()
 		deps.agent.plan = func(AgentContext) (*PlanSpec, error) { return nil, errors.New("provider down") }
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().plans
 		if _, err := uc.GeneratePlan(ctx); !errors.Is(err, ErrPlanGeneration) {
 			t.Fatalf("GeneratePlan() error = %v, want ErrPlanGeneration", err)
 		}
@@ -525,7 +535,7 @@ func TestGeneratePlanErrors(t *testing.T) {
 		deps := newFakeDeps()
 		deps.profiles.profile = validProfile()
 		deps.agent.plan = func(AgentContext) (*PlanSpec, error) { return &PlanSpec{Name: "空计划"}, nil }
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().plans
 		_, err := uc.GeneratePlan(ctx)
 		if !errors.Is(err, ErrPlanGeneration) {
 			t.Fatalf("GeneratePlan() error = %v, want ErrPlanGeneration", err)
@@ -542,7 +552,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 	t.Run("empty content rejected before persistence", func(t *testing.T) {
 		deps := newFakeDeps()
 		deps.profiles.profile = validProfile()
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		for _, content := range []string{"", "   ", strings.Repeat("练", maxChatInputLength+1)} {
 			if _, err := uc.Chat(ctx, "", content, func(string) error { return nil }); !errors.Is(err, ErrChatInvalid) {
 				t.Fatalf("Chat(len %d) error = %v, want ErrChatInvalid", utf8.RuneCountInString(content), err)
@@ -555,7 +565,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 
 	t.Run("profile missing fails before user message persisted", func(t *testing.T) {
 		deps := newFakeDeps()
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		if _, err := uc.Chat(ctx, "", "你好", func(string) error { return nil }); !errors.Is(err, ErrProfileNotFound) {
 			t.Fatalf("Chat() error = %v, want ErrProfileNotFound", err)
 		}
@@ -570,7 +580,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 		deps.agent.chat = func(AgentChatInput, func(string) error) (string, error) {
 			return "", errors.New("provider down")
 		}
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		if _, err := uc.Chat(ctx, "s1", "你好", func(string) error { return nil }); !errors.Is(err, ErrChatFailed) {
 			t.Fatalf("Chat() error = %v, want ErrChatFailed", err)
 		}
@@ -585,7 +595,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 		deps.agent.chat = func(AgentChatInput, func(string) error) (string, error) {
 			return "   ", nil
 		}
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		if _, err := uc.Chat(ctx, "", "你好", func(string) error { return nil }); !errors.Is(err, ErrChatFailed) {
 			t.Fatalf("Chat() error = %v, want ErrChatFailed", err)
 		}
@@ -601,7 +611,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 			}
 			return "", emitErr
 		}
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		if _, err := uc.Chat(ctx, "", "你好", func(string) error { return emitErr }); !errors.Is(err, ErrChatFailed) {
 			t.Fatalf("Chat() error = %v, want ErrChatFailed", err)
 		}
@@ -616,7 +626,7 @@ func TestChatValidationAndPersistence(t *testing.T) {
 		deps.agent.chat = func(AgentChatInput, func(string) error) (string, error) {
 			return "  好的  ", nil
 		}
-		uc := NewAIUsecase(deps.options(), deps.agent)
+		uc := deps.usecases().chat
 		reply, err := uc.Chat(ctx, "s1", "你好", func(string) error { return nil })
 		if err != nil {
 			t.Fatalf("Chat() error = %v", err)
@@ -641,7 +651,7 @@ func TestNormalizeSessionIDTruncatesRunes(t *testing.T) {
 func TestListChatMessagesDefaults(t *testing.T) {
 	ctx := context.Background()
 	deps := newFakeDeps()
-	uc := NewAIUsecase(deps.options(), deps.agent)
+	uc := deps.usecases().chat
 	for _, limit := range []int{0, 201} {
 		if _, err := uc.ListChatMessages(ctx, "", limit); err != nil {
 			t.Fatalf("ListChatMessages(%d) error = %v", limit, err)

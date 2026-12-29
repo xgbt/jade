@@ -30,7 +30,7 @@ const planInstruction = `你是专业体能教练。请根据用户档案、当�
 计划必须覆盖用户要求的每周训练天数，动作必须符合其可用器械；体重或力量不足时把 weight_kg 设为 0 或保守重量。
 若近期记录显示 RPE 较高，应控制负荷增量；若记录很少，则以建立动作模式和训练习惯为主。`
 
-// planJSONSchema 与 biz.validatePlanSpec 约束保持一致（字段、天数 1-7、组数 1-10、次数 1-100、重量 0-500）。
+// planJSONSchema 与 biz.PlanSpec.Validate 约束保持一致（字段、天数 1-7、组数 1-10、次数 1-100、重量 0-500）。
 const planJSONSchema = `{
   "type": "object",
   "additionalProperties": false,

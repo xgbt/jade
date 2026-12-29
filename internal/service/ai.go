@@ -14,15 +14,16 @@ import (
 type AIService struct {
 	v1.UnimplementedAIServiceServer
 
-	uc *biz.AIUsecase
+	plans *biz.TrainingPlanUsecase
+	chat  *biz.ChatUsecase
 }
 
-func NewAIService(uc *biz.AIUsecase) *AIService {
-	return &AIService{uc: uc}
+func NewAIService(plans *biz.TrainingPlanUsecase, chat *biz.ChatUsecase) *AIService {
+	return &AIService{plans: plans, chat: chat}
 }
 
 func (s *AIService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
-	plan, err := s.uc.GeneratePlan(ctx)
+	plan, err := s.plans.GeneratePlan(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +31,7 @@ func (s *AIService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrai
 }
 
 func (s *AIService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
-	messages, err := s.uc.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
+	messages, err := s.chat.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +46,7 @@ func (s *AIService) SendChatMessage(
 	req *v1.SendChatMessageRequest,
 	stream v1.AIService_SendChatMessageServer,
 ) error {
-	assistant, err := s.uc.Chat(
+	assistant, err := s.chat.Chat(
 		stream.Context(),
 		req.GetSessionId(),
 		req.GetContent(),

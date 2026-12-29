@@ -18,7 +18,17 @@ import (
 	"github.com/google/wire"
 )
 
-var ProviderSet = wire.NewSet(NewFitnessAgent)
+var ProviderSet = wire.NewSet(
+	NewFitnessAgent,
+	wire.Bind(new(biz.PlanGenerator), new(Agent)),
+	wire.Bind(new(biz.Coach), new(Agent)),
+)
+
+// Agent 同时实现计划生成与对话两个端口，供 wire 分别绑定到 biz.PlanGenerator 与 biz.Coach。
+type Agent interface {
+	biz.PlanGenerator
+	biz.Coach
+}
 
 const (
 	aiProviderAuto     = "auto"
@@ -36,7 +46,7 @@ type einoFitnessAgent struct {
 
 // NewFitnessAgent 创建教练 Agent：Provider=auto 时，配置了 API Key 使用 DeepSeek，
 // 否则运行确定性本地模型，保证没有外部凭证也能走通完整闭环。
-func NewFitnessAgent(c *conf.AI) (biz.Agent, error) {
+func NewFitnessAgent(c *conf.AI) (Agent, error) {
 	if c == nil {
 		c = &conf.AI{}
 	}

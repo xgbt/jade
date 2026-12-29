@@ -2,17 +2,14 @@ package biz
 
 import "context"
 
-// Agent 封装 AI 对话与计划生成的调用边界，由 internal/agent 注入具体实现。
-type Agent interface {
-	Chat(context.Context, AgentChatInput, func(string) error) (string, error)
+// PlanGenerator 是计划生成侧对外部 Agent 的端口。
+type PlanGenerator interface {
 	GeneratePlan(context.Context, AgentContext) (*PlanSpec, error)
 }
 
-// AgentContext 是注入提示词的领域上下文。
-type AgentContext struct {
-	Profile    *UserProfile
-	ActivePlan *TrainingPlan
-	RecentLogs []*WorkoutLog
+// Coach 是对话侧对外部 Agent 的端口。
+type Coach interface {
+	Chat(context.Context, AgentChatInput, func(string) error) (string, error)
 }
 
 type AgentChatInput struct {

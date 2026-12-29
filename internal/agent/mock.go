@@ -13,7 +13,7 @@ const mockChunkRunes = 12
 // mockAgent 提供确定性的本地演示实现，让没有外部 API Key 时完整闭环仍可运行。
 type mockAgent struct{}
 
-func newMockAgent() biz.Agent {
+func newMockAgent() Agent {
 	return &mockAgent{}
 }
 
