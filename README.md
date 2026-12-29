@@ -169,8 +169,20 @@ npx cap open android
 - 计划生成：独立的 Eino ChatModel，通过 DeepSeek `response_format: json_object` 并在提示词中附带完整 JSON Schema，再校验、保存并归档旧计划。
 - `biz` 只持有领域模型、Repo 接口和 Agent 边界；`data` 负责 Ent PO 与数据库实现；`service` 只做 DTO/DO 转换与 SSE 适配。
 
+## 知识库（RAG）分工
+
+- 知识库的 schema、迁移、离线摄取/切片/向量化/发布与离线评测在独立 Python 仓库 `rag-pipline`
+  （`/Users/xgbt/rag-pipline`）中，M0–M6 已完成；早期规划名 `jade-kb` 的骨架已废弃。
+- 本仓库（Go）只读 PostgreSQL 的 `active_chunks` 视图与当前生效版本的 `sections`，不执行
+  KB 的 DDL/DML，也不复制迁移 SQL。
+- Go 侧读取契约（`active_chunks` 列、`rag_search_tokens` 全文查询、RRF、`metadata` 词表、
+  `read_full_section` 查询与契约测试清单）见 [`docs/kb-contract.md`](./docs/kb-contract.md)。
+- 当前 Go 侧尚未接入 KB：`internal/biz` / `internal/data` 还没有 `KBRepo` 与 pgx 实现；
+  路线见 [`ROADMAP.md`](./ROADMAP.md) 的 P1 / P2 与迭代 4。
+
 ## 当前边界
 
 - 单用户本地闭环，尚未接入登录、多用户隔离和云同步。
+- Go 侧尚未接入知识库 RAG：离线管线（`rag-pipline`）已完成，在线检索/引用待 P2 接入。
 - 尚未接入 Apple Health / Google Health Connect、推送提醒、图片/视频动作识别。
 - 生产发布前需要补充：鉴权、HTTPS、CORS 白名单、数据库迁移、可观测性、限流与隐私合规。

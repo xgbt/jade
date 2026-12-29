@@ -1,8 +1,12 @@
 # Jade 迭代路线（本地闭环 → 有据可依的远程 Demo）
 
-> 状态：2026-12-25 整合。以 9 周交付线为主线：独立 Python 知识库仓库 →
+> 状态：2026-12-29 对齐。以 9 周交付线为主线：独立 Python 知识库仓库 `rag-pipline` →
 > PostgreSQL + pgvector 数据契约 → Go 在线 RAG Agent → 评测与 Tracing → 安全远程体验。
 > 原有 M0–M7 产品能力全部保留，但按“前置 / 并入 9 周主线 / 9 周后补齐”重新排期。
+>
+> 离线知识库管线 `rag-pipline` 已完成 M0–M6；早期规划名 `jade-kb` 只有一次未提交的
+> schema 骨架，视为废弃，不再作为 owner。Go 侧只读 KB 的字段与查询契约见
+> [`docs/kb-contract.md`](docs/kb-contract.md)。
 
 ## 0. 当前基线
 
@@ -13,14 +17,18 @@
 - **AI**：Eino ADK 单个 `ChatModelAgent`（对话） + 独立 `planModel.Generate`（计划生成）；
   DeepSeek 与确定性 mock 双路径
 - **前端**：React 19 + Vite + Tailwind + Capacitor，四页：教练 / 计划 / 记录 / 我的
-- **测试**：Go 3 个测试文件（agent / usecase / data），前端仅构建检查
+- **测试**：Go 测试覆盖 agent / usecase / service / data repo 契约（SQLite 默认，PG 可选门控）；前端仅构建检查
+- **离线知识库（Python `rag-pipline`）**：M0–M6 完成——解析、层级切片、幂等增量、
+  批量向量化、单文档事务发布、离线混合检索评测；`active_chunks` 视图可作为 Go 的只读契约
+- **离线评测基线**：`fitness-eval-v1` 36 题（Markdown 语料）Recall@5 1.0000 / MRR 0.9861；
+  `fitness-real-v1` 36 题（真实指南）Recall@5 0.75 / MRR 0.55、9 个 Bad Case
 
 当前不足：
 
 - 对话 Agent 没有工具，不能读写业务数据，只是“带上下文的问答”
-- 没有可版本化、可检索、可引用的专业知识库，也没有黄金测试集
-- 没有混合检索、Rerank、按需读全文和 SSE 引用溯源
-- 没有 Tracing、TTFT/Token 指标和可复现的离线评测
+- Go 侧尚未接入知识库：没有 `KBRepo`、混合检索、Rerank、按需读全文和 SSE 引用溯源
+- Python 侧黄金集仍是首版、真实语料只有 20 篇 smoke 样本，还没有 50–100 篇精选语料与版权 manifest
+- 离线评测只有 Recall@5/MRR，没有 Faithfulness 对照，也没有 CI 回归阈值
 - 没有公网鉴权、限流、预算保护、Compose 部署和 APK 分发链路
 - 计划动作是模型生成的名字，没有动作库和稳定 ID
 - 训练记录是扁平条目，没有训练会话、组数、确定性进展计算
@@ -37,16 +45,18 @@
 4. **Eino 先工具化，再编排**。普通对话继续使用 ADK `ChatModelAgent` + Tools；
    只有当“三路意图路由 + Agentic RAG 循环”成为真实需求时，才引入 `compose.Graph`。
    Graph 只承载顶层分支和循环，不把每个检索步骤拆成微节点。
-5. **知识库有唯一 owner**：独立 Python 仓库拥有 `docs` / `sections` / `chunks` 的 schema、
-   迁移和写入；Go 在线服务只读。二者使用同一 PostgreSQL 实例中的 `kb` 与 `app` schema，
-   避免 2C 服务器再维护一套数据库。
+5. **知识库有唯一 owner**：独立 Python 仓库 `rag-pipline` 拥有 `docs` / `doc_versions` /
+   `sections` / `chunks` 的 schema、迁移和写入；Go 在线服务只通过 `active_chunks` 视图读取。
+   二者共用同一 PostgreSQL 实例（当前表在默认 schema，`kb`/`app` 物理隔离留到需要时），
+   避免 2C 服务器再维护一套数据库；Go 不复制迁移 SQL。
 6. **SQLite 与 PostgreSQL 分工明确**：SQLite 继续服务本地轻量开发和无需 RAG 的单元测试；
    RAG 集成测试、离线入库和远程 Demo 一律使用 PostgreSQL。不要用 SQLite mock 假测
    `vector`、`tsvector` 或 JSONB 查询。`internal/data` 的 repo 实现后续切换到 PostgreSQL：
    只改 data 层实现、迁移与配置，`biz` 的 Repo 接口与 DO 不动；repo 行为用 driver
    无关的契约测试锁定，SQLite 先行、PG 复用同一套用例。
-7. **契约先于实现**：`BAAI/bge-m3`、向量维度、归一化方式、距离算子、chunker 版本、
-   元数据词表和 `kb_version` 必须由 Python 写入端和 Go 查询端共同验证。
+7. **契约先于实现**：`BAAI/bge-m3`、1024 维、L2 归一化、cosine `<=>`、切片参数、
+   标签词典版本（`fitness-tags-v2`）、`rag_search_tokens` 分词和 `metadata` 字段必须由
+   Python 写入端和 Go 查询端共同验证；读取契约固定为 `active_chunks`。
 8. **不造指标**：Recall@5、MRR、Faithfulness 必须来自固定版本黄金集和可复现实验；
    没有提升就如实记录并分析，不写“预计提升”。
 9. **证据边界与内容合规**：专业问答只基于检索到的证据回答，伤病内容明确非医疗诊断；
@@ -58,13 +68,13 @@
 
 | 决策 | 9 周主线采用方案 | 约束 |
 | --- | --- | --- |
-| 知识库仓库 | 独立 Python 仓库 `jade-kb` | 默认 `Docling + HybridChunker + psycopg3`；只有流程明显复杂化才评估 CocoIndex |
-| 在线存储 | 本地 SQLite；RAG/部署 PostgreSQL + pgvector | Python 管 `kb` schema，Go 只读 KB，写入仍走 `app` schema |
-| Embedding | `BAAI/bge-m3`，1024 维，L2 归一化，cosine | 写入端和在线查询端固定同一模型版本、provider 与预处理 |
-| 关键词检索 | PostgreSQL `tsvector` + GIN | 中文查询不能只依赖默认 parser；入库生成分词后的 `search_text` |
-| 元数据过滤 | `metadata JSONB` + GIN | 统一词表：部位、器械、伤病、禁忌、内容类型 |
-| 版本切换 | `kb_versions` 控制表 + 内容表 `kb_version` | 已发布版本不可变；在线只查询 active/canary 版本，可回滚 |
-| Reranker | 硅基流动 BGE-Reranker | 失败时降级到 RRF Top-K，并在 trace/debug 中标记 |
+| 知识库仓库 | 独立 Python 仓库 `rag-pipline` | PyMuPDF / python-docx / RapidOCR / RapidTable + 自研层级切片 + psycopg3 + Pydantic；早期 `jade-kb` 骨架废弃 |
+| 在线存储 | 本地 SQLite；RAG/部署 PostgreSQL + pgvector | Python 写 KB 表（当前默认 schema），Go 只读 `active_chunks` 视图；不复制迁移 SQL |
+| Embedding | `BAAI/bge-m3`，1024 维，L2 归一化，cosine | 写入端与 Go 查询端固定同一模型名、维度与向量版本（默认 `v1`），查询向量同样 L2 归一化 |
+| 关键词检索 | PostgreSQL `tsvector` + GIN（partial `is_active`） | 生成列 `search_vector = to_tsvector('simple', rag_search_tokens(...))`；查询侧用同一函数拼 OR `tsquery` |
+| 元数据过滤 | `chunks.metadata JSONB` + `@>` 预过滤 | 词表 `fitness-tags-v2`（`metadata.tags` 下 6 类）；当前未建 GIN 索引，语料变大后再补 |
+| 版本切换 | `docs.active_version_id` + `doc_versions`（`active`/`superseded`） | 单文档版本原子切换、旧版本物理保留；全局 `kb_version` / canary 延后 |
+| Reranker | 硅基流动 BGE-Reranker（P2 在线启用） | 离线 M6 首版不启用；在线失败降级 RRF Top-K 并在 trace/debug 标记 |
 | 在线模型 | DeepSeek Chat + Eino | mock 路径必须覆盖路由、工具错误和降级 |
 | 部署 | Docker Compose：Go + PostgreSQL(pgvector) + Nginx | 2C2G 可起步，2C4G 推荐；线上不本地加载 BGE 模型 |
 | 鉴权 | Access Key 换短期 JWT | 免注册、可吊销、预置 Demo Key；不做账号体系 |
@@ -75,7 +85,7 @@
 
 | 阶段 | 周期 | 目标 | 核心交付 | 退出标准 |
 | --- | --- | --- | --- | --- |
-| P1 数据契约与离线 RAG | 第 1–2 周 | 把高质量知识稳定写入 pgvector | 独立 Python 仓库、四张 KB 表、Docling 入库、50–100 篇资料、30–50 条黄金集 | 同一版本可重复幂等入库；向量/全文/JSONB 查询有契约测试 |
+| P1 数据契约与离线 RAG | 第 1–2 周（离线管线已完成，语料待补） | 把高质量知识稳定写入 pgvector | `rag-pipline` M0–M6 + 20 篇 smoke 样本 + 36 题金标；Go 只读契约文档 | 真实语料扩到 50–100 篇并带版权 manifest；金标复核与 CI 阈值；向量/全文/JSONB 契约测试通过 |
 | P2 Go 在线 Agent 闭环 | 第 3–5 周 | 跑通有据可依的 SSE 对话 | Eino 三路路由、混合检索 + RRF + Rerank、`read_full_section`、引用与工具护栏 | 三路分流可测；答案带可解析引用；工具超时/重试/迭代上限可测 |
 | P3 可观测性与评测 | 第 6–7 周 | 用数据证明优化有效 | OTel/Langfuse Tracing、TTFT/Token 记录、Python 对照实验 | 一条命令产出 Recall@5、MRR、Faithfulness 对比报告 |
 | P4 安全与远程分发 | 第 8–9 周 | 扫码即可体验且成本可控 | Access Key/JWT、双层限流、预算硬上限、Compose、引用 UI/Debug 面板、APK 二维码 | 全新机器可 Compose 启动；APK 可下载；公网无裸奔接口与密钥 |
@@ -104,113 +114,176 @@
 
 ## 4. P1：数据契约与离线 RAG 流水线（第 1–2 周）
 
+> 离线侧由独立 Python 仓库 `rag-pipline`（`/Users/xgbt/rag-pipline`）承载，M0–M6 已完成；
+> Go 侧读取契约见 [`docs/kb-contract.md`](docs/kb-contract.md)。早期规划的 `jade-kb`
+> 只有 schema 骨架、从未产出代码，视为废弃，不再作为 owner。
+
 ### 4.1 PostgreSQL 唯一数据契约
 
-使用同一 PostgreSQL 实例，建议分 `kb` 与 `app` 两个 schema。`kb` schema 由 Python 仓库
-独占迁移和写入，Go 只通过 data 层读取；Go 的 `biz` 不出现 pgvector 行类型或 SQL。
+Python `rag-pipline` 独占 KB 表的迁移与写入（`migrations/0001~0003`），Go 在线服务只通过
+`data` 层读取 `active_chunks` 视图；Go 的 `biz` 不出现 pgvector 行类型或 SQL。当前表建在
+默认 schema（尚未拆 `kb`/`app`），`kb` schema 隔离留到部署需要时再做，Go 读取路径不变。
 
-核心表：
+核心对象：
 
-- **`kb_versions`**：`version`（PK）、`status`（`building|active|canary|retired`）、
-  `embedding_model`、`embedding_revision`、`chunker_version`、`created_at`、`activated_at`。
-- **`docs`**：`id`（PK）、`source_key`、`title`、`publisher`、`source_url`、`source_type`、
-  `language`、`metadata JSONB`、`content_hash`、`kb_version`、时间戳。
-- **`sections`**：`id`（PK）、`doc_id`（FK）、`parent_id`（FK）、`ordinal`、`level`、
-  `section_path`、`title`、`content`、`content_hash`、`kb_version`、时间戳。
-- **`chunks`**：`id`（PK）、`doc_id`（FK）、`section_id`（FK）、`ordinal`、`content`、
-  `search_text`、`tsv tsvector`、`embedding vector(1024) NOT NULL`、`metadata JSONB`、
-  `content_hash`、`kb_version`、时间戳。
+- **`docs`**：`source_uri`（PK，逻辑文档）、`active_version_id`、`doc_hash`、`updated_at`。
+- **`doc_versions`**：`(source_uri, version_id)` PK、`base_version_id`、`status`
+  （`active|superseded`）、`doc_hash`、`schema_version`、`title`、`normalized_markdown`、
+  `parser_info`、`page_mappings`、`metadata`、`created_at`/`superseded_at`；
+  `doc_versions_one_active_idx` 保证每个文档只有一个 active 版本，旧版本物理保留。
+- **`sections`**：`(source_uri, version_id, section_id)` PK、`parent_section_id`、`level`、
+  `order_index`、`title`、`content`、`page_start`/`page_end`、`metadata`。
+- **`chunks`**：`(source_uri, version_id, chunk_id)` PK、`section_id`、`chunk_hash`、
+  `raw_content`、`context_prefix`、`embedding_text`、`metadata JSONB`、
+  `embedding vector(1024)`、`embedding_model`、`embedding_dimension`、`is_active`、
+  生成列 `search_vector tsvector`。
+- **只读视图 `active_chunks`**：仅暴露 `docs.active_version_id` 对应版本中
+  `is_active = true` 的切片，并附带 `document_title`、`section_title`、`section_level`、
+  `page_start`/`page_end`、`section_metadata` 等只读字段；Python 评测与 Go 在线检索共用同一视图。
+  完整列清单与查询语义见 [`docs/kb-contract.md`](docs/kb-contract.md)。
 
-`metadata JSONB` 使用受控词表，至少包含：
+`chunks.metadata` 实际结构（受控词表 `fitness-tags-v2`）：
 
 ```json
 {
-  "body_parts": ["shoulder"],
-  "equipment": ["barbell", "bench"],
-  "injury_tags": ["shoulder_impingement"],
-  "contraindications": ["acute_pain"],
-  "content_type": "guideline|exercise|rehab",
-  "difficulty": "beginner|intermediate|advanced",
-  "language": "zh|en"
+  "chunk_index": 0,
+  "token_count": 123,
+  "is_standalone": false,
+  "table_split": true,
+  "tags": {
+    "equipment": ["杠铃"],
+    "muscle_groups": ["胸大肌"],
+    "contraindications": ["肩关节"],
+    "movements": ["卧推"],
+    "training_types": ["力量训练"],
+    "populations": ["初学者"],
+    "dictionary_version": "fitness-tags-v2"
+  }
 }
 ```
+
+`chunk_index` / `token_count` / `is_standalone` 恒有；`table_split` 仅在超长表格拆块时出现；
+`tags` 下始终有 6 类键 + `dictionary_version`，每类是命中的中文规范词列表（可为空列表）。
+标签与 `token_count` 参与 `chunk_hash`，词典版本变化会触发重新向量化。过滤语法是 JSONB 包含：`metadata @> $filter::jsonb`，
+例：`{"tags": {"training_types": ["有氧训练"]}}`。
 
 约束与索引：
 
-- 向量：`embedding vector(1024)`，HNSW + `vector_cosine_ops`；Python 入库和 Go 查询都做
-  L2 归一化，统一使用 cosine 距离 `<=>`。
-- 全文：`tsv` 使用 GIN 索引。中文场景由离线端生成分词后的 `search_text`，再用
-  `to_tsvector('simple', search_text)` 生成 `tsv`；`zhparser`/`pg_jieba` 仅作为可选增强。
-- 元数据：`metadata` 建 GIN 索引，使用 `@>` 做部位/器械/伤病禁忌预过滤。
-- 关联与版本：`(kb_version, source_key)` 唯一；`(kb_version, doc_id)`、`(section_id, ordinal)`、
-  `(doc_id, ordinal)` 建 B-tree；子表通过外键级联。
-- 幂等与增量：`content_hash` 按层计算 SHA-256。同一 `kb_version` 重跑时，hash 不变则跳过；
-  文档内容变化则在事务内替换该文档的 sections/chunks/embedding，不重复插入。
-- 灰度与回滚：活跃版本发布后不可变；新规则/模型/语料发布为新 `kb_version`。Go 只查询
-  当前 active 版本，支持按比例或请求头灰度到 canary；回滚只切版本指针，不重写旧数据。
+- 向量：`embedding vector(1024)`，HNSW + `vector_cosine_ops`（`chunks_embedding_hnsw_idx`）；
+  Python 入库与 Go 查询都对查询向量做 L2 归一化，统一 cosine 距离 `<=>`。
+- 全文：`search_vector` 是存储生成列
+  `to_tsvector('simple', rag_search_tokens(coalesce(context_prefix,'') || ' ' || raw_content))`，
+  `chunks_active_search_idx` 为 partial GIN（`WHERE is_active`）。中文由 `rag_search_tokens`
+  做 CJK 二元切分 + ASCII 小写词元；查询侧对用户问题调用同一函数并用 ` | ` 拼 OR
+  `to_tsquery('simple', ...)`，不依赖 `zhparser`/`pg_jieba`。
+- 元数据：查询用 `metadata @> $filter::jsonb` 预过滤；`chunks.metadata` 当前**未建 GIN 索引**，
+  数据量增大后再补，补索引由 Python 迁移侧负责。
+- 关联与版本：子表外键级联；`doc_versions_one_active_idx` 保证每文档单一 active；
+  检索永远经 `active_chunks`，不直接拼 `docs`/`chunks`。
+- 幂等与增量：`doc_hash` 覆盖正文 + 解析器身份 + 切片参数 + schema 版本；`chunk_hash`
+  覆盖 `embedding_text` + metadata + Embedding 身份；`chunk_id` 为内容寻址
+  （`chk-<16 hex>`）且与向量配置解耦；`section_id` 为 `sec-<12 hex>`；`version_id` 由来源、
+  `doc_hash`、基线版本与切片集合确定性生成（`ver-<sha256>`）。重复发布同内容为 no-op；
+  文档变化时只对 `pending_embed` 切片调用 Embedding，未变化切片复制到新版本，淘汰切片不再
+  进入 `active_chunks`。
+- 版本与回滚：发布在单事务内完成（`pg_advisory_xact_lock` + `docs` 行锁 → 写新版本 →
+  复制未变化切片 → 停用旧切片 → 切 `docs.active_version_id`），任一步失败整体回滚。
+  已发布版本不可变（同 `version_id` 重放内容不同即 `VersionConflictError`）；旧版本
+  `superseded` 保留。**全局 `kb_version` / canary / 比例灰度延后**，当前只支持单文档版本
+  指针；在线 trace 记录引用切片的 `version_id`，而不是全局 `kb_version`。
 
-### 4.2 独立 Python 离线仓库
+### 4.2 独立 Python 离线仓库 `rag-pipline`
 
-仓库名暂定 `jade-kb`，与 Jade Go 仓库分离。建议结构：
+与 Jade Go 仓库分离，是 KB 的唯一 owner。当前结构（实际实现）：
 
 ```text
-jade-kb/
-  schema/                 # SQL migrations，唯一拥有 kb schema
-  src/jade_kb/ingest/     # 来源清单、Docling、HybridChunker、标签、embedding
-  src/jade_kb/db/         # psycopg3 repo
-  golden/                 # 黄金测试集 JSONL
-  eval/                   # 检索与 Faithfulness 实验
-  tests/                  # 契约、分块、幂等、中文检索测试
-  docs/                   # 来源清单、元数据词表、运行说明
+rag-pipline/
+  src/rag_pipeline/
+    schema.py / fingerprints.py / domain.py / errors.py / config.py   # M0 契约、指纹、领域策略
+    parsers/            # M1：loading、routing、markdown、docx、pdf(+probe/support)、ocr/ocr_layout
+    chunkers/           # M2：sections、splitting、chunker、tags、tokens、data/fitness-tags.json
+    application/        # M3–M5 用例编排：ingestion.py；M6 evaluation.py
+    clients/            # M4：硅基流动 OpenAI 兼容 /v1/embeddings 客户端
+    repository/         # M5：psycopg3 PostgreSQL/pgvector 仓储
+    eval/               # M6：数据集/报告 I/O；runtime.py、cli.py 为装配与 Typer 入口
+  migrations/           # 0001 表与索引、0002 active_chunks 视图、0003 CJK 全文
+  eval/                 # golden.jsonl、golden.rag_sources.jsonl、diverse/、report*.json
+  tests/                # 离线单测（220 passed / 4 skipped）+ 可选 PG 集成测试
+  docs/ARCHITECTURE.md  # 架构事实来源
+  ROADMAP.md            # M0–M6 里程碑、决策、风险
 ```
 
-技术选型与流水线：
+技术选型与流水线（已实现）：
 
-1. 默认 `Python + Docling + HybridChunker + psycopg3 + Pydantic`。CocoIndex 只在需要
-   复杂增量数据流编排时再评估，不一开始增加框架复杂度。
-2. 维护来源 manifest：标题、机构/作者、年份、URL/文件、版权状态、source_key。
-3. Docling 解析 PDF/HTML/Markdown；HybridChunker 保留标题层级、章节路径与表格边界，
-   表格以 Markdown/HTML 形式保存在对应章节/切片，不把表格行随意拆散。
-4. 规则 + 受控词表打标；可让模型辅助建议标签，但必须经过 schema 校验和抽检后写入。
-5. Embedding 使用 `BAAI/bge-m3` 1024 维。离线批量调用硅基流动或固定版本本地模型均可，
-   但必须在 `kb_versions` 记录 provider、模型 revision、归一化和 chunker 版本。
-6. 入库按文档事务执行，支持断点续跑、限速/重试、失败清单和 dry-run；重复执行幂等。
+1. Python 3.12 + Pydantic v2 + Typer + psycopg3（`postgres` extra）；解析用 PyMuPDF 与
+   python-docx；OCR/表格还原（RapidOCR / RapidTable）与精确 tokenizer 为懒加载 extra；
+   不使用 Docling，也不引入 CocoIndex。
+2. 解析路由按扩展名（未知才回退 media type）；PDF 前 12 页探针决定 native/OCR，双栏阅读
+   顺序恢复、折行合并、字号识别标题；复杂表格还原为 Markdown 管道表（跨页拼接、重复表头
+   去重、合并单元格锚点展开）；所有近似行为写入 `warnings`。
+3. 自研层级切片：ATX 标题建章节树；默认 500 Token 上限、块内 15% 重叠；表格整表保护，
+   超长表按行拆并重复表头；切片带 `[文档 > H1 > H2]` 上下文前缀；`fitness-tags-v2`
+   词典抽取 6 类标签（外置 JSON，版本变化通过 `chunk_hash` 触发重算）。
+4. Embedding 默认硅基流动 `BAAI/bge-m3`（1024 维）：批大小 32、并发 3、最多 3 次重试
+   （仅 429/5xx/网络错误按指数退避 + 抖动）；响应校验模型、数量、index、维度与有限数值，
+   落库前 L2 归一化；失败写死信 JSONL（不含原文与密钥）且整篇不发布。
+5. 发布按文档单事务（`docs/doc_versions/sections/chunks` + `active_chunks`），支持
+   `--dry-run`、`--embed`、`--publish` 与幂等重放；`RerankClient` 契约保留，M6 首版不启用。
+6. 离线评测 `rag-pipeline eval`：同一 Embedding 配置 + `active_chunks` 视图做向量（cosine
+   Top 20）与关键词（`rag_search_tokens` OR tsquery Top 20）两路召回，RRF（k=60）融合取
+   Top 5；输出 Recall@K、MRR、平均/p95 耗时、分组指标与 Bad Case，支持 `--min-recall` /
+   `--min-mrr` / `--baseline` 门禁。
 
-首批资料范围：50–100 篇精选 NSCA/ACSM 指南、权威动作规范、康复手册/机构科普；
-覆盖力量训练、器械、常见伤病与禁忌、动作替代和回归训练。每篇都须有来源与版权记录。
+已验收（以 `rag-pipline` README / ROADMAP / 报告为准）：
 
-验收：
+- `uv run pytest` 220 passed / 4 skipped（离线）；`ruff check` 通过；PG 集成测试在
+  `RAG_TEST_DATABASE_URL` 下覆盖迁移、HNSW、并发发布串行化、幂等、淘汰、冲突拒绝与回滚。
+- `rag_sources/` 20 篇样本（md/txt/pdf/docx 四格式）真实入库：20 docs、82 active chunks，
+  全部 `BAAI/bge-m3` 1024 维；重复导入 0 新增、0 次 Embedding，修改文档只重算变化切片。
+- 评测基线：`eval/golden.jsonl` 36 题（4 篇 Markdown 语料）Recall@5 = 1.0000、
+  MRR = 0.9861；`eval/golden.rag_sources.jsonl` 36 题（真实指南）Recall@5 = 0.75、
+  MRR = 0.55、9 个 Bad Case（`eval/report.rag_sources.json` 快照）。
 
-- 空库执行迁移后，四张 KB 表及索引、约束完整；重复迁移无副作用。
-- 同一资料连续导入两次，`docs/sections/chunks` 行数不增长，内容 hash 一致。
-- 修改一篇文档后重跑，只替换该文档对应树，其他文档不变。
-- 任取一个中文口语查询，向量、全文、JSONB 预过滤都能在 `kb_version` 范围内返回结果。
-- 所有 chunk embedding 非空且维度严格为 1024。
+P1 仍缺（下一迭代）：
+
+- 真实语料扩到 **50–100 篇**并补来源/版权 manifest（当前 `rag_sources/manifest.json` 只有
+  20 篇 smoke 样本的标题/格式/校验和，没有版权与 URL 字段；KB 表也还没有 `publisher` /
+  `source_url` / `language` 字段）。
+- 首版黄金集复核（真实指南 9 个 Bad Case 的归因：金标标注 vs 切片粒度 vs RRF 权重），
+  划出 held-out 1/3，并把当前基线固化为 CI 门禁阈值。
+- 是否需要全局 `kb_version` / canary：若 Demo 需要整库原子切换再补；否则维持单文档版本，
+  在在线 trace 记录各引用切片的 `version_id`。
 
 ### 4.3 黄金测试集（Golden Dataset）
 
-在 `golden/` 用 JSONL 维护 30–50 条常见口语化提问，字段固定：
+在 `rag-pipline/eval/` 用 JSONL 维护，一行一个 `GoldenCase`（schema `0.1.0`）：
 
 ```json
 {
-  "id": "q001",
-  "question": "推胸肩膀前面咔咔响怎么办",
-  "expected_chunk_ids": ["chunk_..."],
-  "reference_answer": "……",
-  "tags": ["shoulder", "injury", "bench_press"],
-  "difficulty": "easy|medium|hard"
+  "schema_version": "0.1.0",
+  "case_id": "squat-knee-001",
+  "question": "深蹲时膝盖应该朝哪里？",
+  "expected_chunk_ids": ["chk-..."],
+  "expected_section_ids": ["sec-..."],
+  "metadata_filters": {"tags": {"training_types": ["力量训练"]}},
+  "dataset_version": "fitness-eval-v1",
+  "tags": ["力量训练"],
+  "question_type": "动作规范",
+  "notes": ""
 }
 ```
 
-覆盖要求：
-
-- 口语表达、同义表达、中英混合术语、器械约束、伤病禁忌、表格/指南型问题、多跳问题。
-- `expected_chunk_ids` 必须指向当前冻结 `kb_version` 中真实存在的 ID，并人工复核相关性。
-- 至少留出约 1/3 作为 held-out test，不用它反复调参；训练/调参只使用其余部分。
-- 数据版本与 `kb_version` 绑定，修改问题或标准 ID 时记录变更原因。
-
-验收：30–50 条全部可解析；不存在悬空 chunk ID；至少一条能暴露纯向量检索的短板，
-为 P3 的对照实验提供真实差异。
+- `expected_chunk_ids` / `expected_section_ids` 至少填一组，`metadata_filters` 可选；
+  命中任一期望 chunk 或 section 即覆盖该期望键。
+- 检索指标：`Recall@K = 覆盖键数 / 期望键总数`；`MRR = 首个相关命中排名倒数`，用例内无
+  命中记 0；报告记录数据集版本、代码版本、切片参数、Embedding 与解析器版本。
+- 黄金 ID 由当前解析器 + 默认切片参数（500 Token / 15% 重叠）+ 标签词典确定性生成，
+  修改解析器/切片参数/词典后须重新发布语料并更新金标（单测会复算校验 ID 不悬空）。
+- 当前三套数据：`eval/golden.jsonl`（36 题，`fitness-eval-v1`，自带 Markdown 语料）、
+  `eval/golden.rag_sources.jsonl`（36 题，`fitness-real-v1`，依赖仓库外真实指南，干净检出
+  不可直接复跑）、`eval/diverse/golden.jsonl`（41 题，11 份多格式语料）。
+- 覆盖要求（首版尚未全部达标）：口语/同义/中英混合术语、器械约束、伤病禁忌、表格/指南型、
+  多跳问题；留约 1/3 作为 held-out 不参与调参；数据集内容变更写入 `notes`。
 
 ## 5. P2：Go 在线 Agent 核心闭环（第 3–5 周）
 
@@ -240,30 +313,38 @@ jade-kb/
 
 1. 轻量 Query 改写：保留用户原问题，生成用于检索的关键词/标准化表达；改写结果写入 Debug。
 2. 从显式条件构造 JSONB 预过滤（部位、器械、伤病、禁忌）；信息不足时不用过窄过滤。
-3. 在同一个 `kb_version` 内并行取：
-   - pgvector cosine Top 20–30；
-   - `tsvector` Top 20–30；
-   - 满足 JSONB 过滤条件的结果。
-4. 按 chunk 去重后用 RRF（初始 `k=60`，权重可配置）融合，再做来源多样性裁剪，
-   避免同一文档挤满候选。
-5. 调硅基流动 BGE-Reranker 对 RRF Top 20 重排，取 Top 3–5 作为上下文。
-6. 上下文包必须带：`chunk_id`、`section_id`、`doc_id`、标题、章节路径、来源编号和分数。
-7. 降级：Reranker 超时/失败 → 使用 RRF Top-K；向量查询失败 → 退到全文检索；
+3. 只查 `active_chunks`（当前生效版本），并行取两路各 Top 20（`candidate_limit`）：
+   - pgvector cosine（`1 - (embedding <=> $query)`，查询向量 L2 归一化）；
+   - `search_vector` 全文（`rag_search_tokens` 切词 + OR `tsquery`，`ts_rank` 排序）；
+   - 两路都带 `metadata @> $filter::jsonb` 预过滤（`metadata_filters` 为空时传 `{}`）。
+4. 按 `(source_uri, chunk_id)` 去重后用 RRF（初始 `k=60`，与 Python
+   `reciprocal_rank_fusion` 同分值、同确定性排序：`-fused_score`、`vector_rank`、
+   `keyword_rank`、`source_uri`、`chunk_id`）融合，再做来源多样性裁剪，避免同一文档挤满候选。
+5. 调硅基流动 BGE-Reranker 对 RRF Top 20 重排，取 Top 3–5 作为上下文（离线 M6 首版未
+   启用重排，在线由 P2 接入）。
+6. 上下文包必须带：`chunk_id`、`section_id`、`source_uri`、`version_id`、`document_title`、
+   `section_title`、`section_level`、`page_start`/`page_end`、`context_prefix`、`raw_content`
+   和分数（均来自 `active_chunks` 只读列）。
+7. 降级：Reranker 超时/失败 → 使用 RRF Top-K；向量查询失败 → 退到 `search_vector` 全文检索；
    全部失败 → 明说“证据不足”，不编造引用。
 
-Go 分层：`biz.KBRepo` 声明检索契约，`internal/data` 实现 SQL、pgvector、tsvector 和
-RRF 查询；`biz` 负责业务编排和降级，`service` 只做 DTO/SSE 转换。
+Go 分层：`biz.KBRepo` 声明检索契约，`internal/data` 用 pgx 实现与
+`rag_pipeline.repository.postgres` 等价的 `VectorSearch` / `KeywordSearch` SQL；
+`biz` 负责 RRF、业务编排和降级，`service` 只做 DTO/SSE 转换。
 
 ### 5.3 按需读全文：`read_full_section`
 
 当 Top-K 切片缺少前提、表格被截断、多个片段互相冲突，或问题要求完整步骤时，Agent 可调用
 `read_full_section`：
 
-- 推荐入参为 `{section_id, doc_id?}`：`section_id` 是主键，`doc_id` 用于校验归属；
-  若外部命名保留 `read_full_section(doc_id)`，其语义也必须落到具体 section，不能默认整篇灌入。
-- 返回完整章节、标题、来源和章节路径；按 token 预算截断并标明截断位置。
+- 推荐入参为 `{section_id, source_uri?}`：`section_id` 是 `sections` 主键的一部分，
+  `source_uri` 用于校验归属；若外部命名保留 `read_full_section(source_uri)`，其语义也必须
+  落到具体 section，不能默认整篇灌入。
+- 返回完整章节（`sections.content`，不在 `active_chunks` 视图里，需 join `docs.active_version_id`
+  + `doc_versions.status='active'` 读取当前生效版本）、标题、来源和章节路径；按 token 预算
+  截断并标明截断位置。
 - 每次请求最多调用 1–2 次，读过的 section 在请求内缓存；不允许无界翻页。
-- 只读取当前 active/canary `kb_version`，与初次检索版本一致。
+- 只读取当前生效版本，且与初次检索命中的 `(source_uri, version_id)` 一致，不跨版本读。
 
 ### 5.4 工具护栏与 SSE 引用契约
 
@@ -276,7 +357,9 @@ RRF 查询；`biz` 负责业务编排和降级，`service` 只做 DTO/SSE 转换
 - **引用约束**：答案只允许引用本轮检索结果中的编号；最终发送前校验 `[n]` 都在引用表中。
 - **安全提示**：伤病问答标注非医疗诊断；红旗症状建议线下就医，不提供危险训练指令。
 - **SSE 事件**：流中 `delta` 携带正文和 `[1][2]` 标记；`citations` 帧携带
-  `index`、`chunk_id`、`section_id`、`doc_id`、标题、来源标题/URL；`final` 固定本轮引用，
+  `index`、`chunk_id`、`section_id`、`source_uri`、`version_id`、`document_title`、
+  `section_title`、`page_start`/`page_end`（当前 KB schema 没有 `source_url`/`publisher`，
+  引用卡片先用 `source_uri` + 标题；需要 URL 时由 Python 迁移补字段）；`final` 固定本轮引用，
   `error` 表示失败并允许前端恢复。引用编号在一次回答内稳定且去重。
 
 ### 5.5 验收
@@ -300,29 +383,36 @@ RRF 查询；`biz` 负责业务编排和降级，`service` 只做 DTO/SSE 转换
 - `tool.get_user_profile`、`tool.get_recent_workout_logs`、`tool.calculate_nutrition`
 - `retrieval.vector`、`retrieval.fts`、`retrieval.rrf`、`rerank`、`tool.read_full_section`
 
-记录属性：`trace_id`、`session_id`（脱敏）、`kb_version`、模型名、输入/输出 Token、
-TTFT、总耗时、Top-K、Rerank 变化、是否降级、错误类型。默认不记录完整敏感对话和 API Key；
-内容采样必须显式开启。
+记录属性：`trace_id`、`session_id`（脱敏）、引用切片的 `version_id` 列表、Embedding 模型与
+向量版本、模型名、输入/输出 Token、TTFT、总耗时、Top-K、Rerank 变化、是否降级、错误类型。
+默认不记录完整敏感对话和 API Key；内容采样必须显式开启。
 
 需要能回答：TTFT p50/p95、工具失败率、Rerank 降级率、每轮 Token/成本、每日配额消耗。
 
 ### 6.2 黄金集对照实验
 
-在 `jade-kb/eval/` 跑两轮固定对照，输入同一个黄金集和冻结 `kb_version`：
+在 `rag-pipline/eval/` 跑两轮固定对照，输入同一个黄金集和冻结的 `active_chunks` 快照
+（记录被引用切片的 `version_id` 列表）：
 
 1. **基线**：纯向量检索 Top-5。
 2. **优化后**：Query 改写 + 混合检索（向量 + tsvector + JSONB）+ RRF + Rerank Top-5。
 3. 可选消融：混合检索不 Rerank、Rerank 不 Query 改写，用于解释收益来自哪里。
 
-指标定义：
+现状：`rag-pipline` M6 已完成第一轮“向量 + 全文 + RRF（无 Rerank）”基线
+（`fitness-real-v1` Recall@5 0.75 / MRR 0.55，9 个 Bad Case），P3 需在同一黄金集上补齐
+纯向量对照、Query 改写与 Rerank 消融，以及 Faithfulness 评测。
 
-- **Recall@5**：Top-5 命中标准相关 chunk 的比例，按黄金集求平均。
-- **MRR**：第一个相关 chunk 排名倒数的平均值。
+指标定义（与 `rag-pipline` 实现一致）：
+
+- **Recall@5**：`覆盖键数 / 期望键总数`（命中 `expected_chunk_ids` 或
+  `expected_section_ids` 即覆盖对应键），按黄金集求平均。
+- **MRR**：首个相关命中排名倒数的平均值，用例内无命中记 0。
 - **Faithfulness**：答案中的事实性陈述被引用证据支持的比例；固定 judge 模型、版本和 rubric，
   并抽检人工复核，不能只给一个没有口径的模型自评分。
 
-实验报告必须绑定 `kb_version`、黄金集版本、commit、模型、Rerank 配置和运行时间，输出
-Markdown/JSON 结果。只把真实跑出的提升数字写进 README 和简历；若结果不好，先分析失败样本。
+实验报告必须绑定 `active_chunks` 版本快照（`version_id` 列表）、黄金集版本、commit、模型、
+Rerank 配置和运行时间，输出 Markdown/JSON 结果。只把真实跑出的提升数字写进 README 和简历；
+若结果不好，先分析失败样本。
 
 验收：一条命令可重跑实验；能复现两轮结果；报告里能解释优化前后每个指标的差值。
 
@@ -353,8 +443,8 @@ Markdown/JSON 结果。只把真实跑出的提升数字写进 README 和简历�
 - Nginx（TLS、反代、静态 APK/下载入口）
 
 线上 Embedding、Rerank 和 Chat 全部走外部 API，不在服务器本地加载 BGE 模型。
-Python 知识库仓库负责在发布前执行 `kb` schema 迁移和版本切换；生产关闭 `auto_migrate`，
-应用迁移显式执行。提供 `.env.example`、启动脚本、健康检查和最小备份步骤。
+Python 知识库仓库 `rag-pipline` 负责在发布前执行 KB 表迁移与文档版本发布（当前是文档级
+`active_version_id`，无全局版本切换）；生产关闭 `auto_migrate`，应用迁移显式执行。提供 `.env.example`、启动脚本、健康检查和最小备份步骤。
 
 验收：全新目录按 README 可启动；只通过 Nginx 暴露 80/443；重启后数据与配额计数仍在；
 无真实密钥入库、无明文 HTTP、无裸奔 Postgres。
@@ -364,7 +454,7 @@ Python 知识库仓库负责在发布前执行 `kb` schema 迁移和版本切换
 - **可折叠引用卡片**：回答中的 `[1][2]` 可点击定位；卡片展开显示标题、来源、章节路径和
   命中片段，收起后不打扰阅读。
 - **开发者 Debug 面板**：仅在 Demo/Debug 权限下显示改写后的 Query、向量/全文候选、
-  RRF 分数、Rerank 排名变化、`kb_version`、降级原因；不显示系统提示词和密钥。
+  RRF 分数、Rerank 排名变化、引用切片的 `version_id`、降级原因；不显示系统提示词和密钥。
 - **Demo 故事线**：预置左肩弹响/训练记录，让面试官能问“推胸肩膀前面咔咔响怎么办”
   并看到检索—重排—引用—按需读全文的完整链路。
 - **APK 分发**：Capacitor 构建正式 APK，关闭 cleartext，指向 HTTPS API；发布到服务器直链
@@ -451,24 +541,24 @@ repo 契约测试在 SQLite 上通过且用例不依赖具体 driver。
 
 ## 9. 接下来 4 个具体迭代
 
-| 迭代 | 内容 | 涉及位置 | 完成标准 |
-| --- | --- | --- | --- |
-| 1 | M0 安全网 + KB 契约落表 | `Makefile`、Go tests、`internal/data`、`jade-kb/schema/` | `make verify` 可用；repo 契约测试骨架通过；KB 四表迁移与契约测试通过 |
-| 2 | Python 解析与幂等入库最小闭环 | `jade-kb/ingest/`、`jade-kb/db/`、10 篇样本 | 同一文档重跑不增行；chunk 层级/表格保留；1024 维向量落库 |
-| 3 | 50–100 篇语料 + 30–50 条黄金集 | `jade-kb/golden/`、来源 manifest、导入报告 | 语料覆盖与版权记录完整；黄金 ID 无悬空；三种检索可冒烟 |
-| 4 | Go 只读 KB repo + 混合检索/RRF/Rerank | `internal/biz`、`internal/data`、`internal/service` | 同一 `kb_version` 内混合召回；Rerank 降级可测；返回结构化引用 |
+| 迭代 | 内容 | 涉及位置 | 完成标准 | 状态 |
+| --- | --- | --- | --- | --- |
+| 1 | M0 安全网 + KB 契约落表 | `Makefile`、Go tests、`internal/data`；KB 迁移在 `rag-pipline/migrations/`（早期 `jade-kb` 骨架废弃） | `make verify` 可用；repo 契约测试骨架通过；KB 迁移与契约测试通过 | Go 安全网完成；KB 以 `rag-pipline` 为准 |
+| 2 | Python 解析与幂等入库最小闭环 | `rag-pipline`：`parsers/`、`chunkers/`、`application/ingestion.py`、`repository/` | 同一文档重跑不增行；chunk 层级/表格保留；1024 维向量落库 | 完成：M0–M6，20 篇 smoke，220 tests |
+| 3 | 50–100 篇语料 + 30–50 条黄金集 | `rag-pipline/eval/`、`rag_sources/manifest.json`、导入报告 | 语料覆盖与版权记录完整；黄金 ID 无悬空；三种检索可冒烟 | 部分：36 题金标已有；真实语料 20 篇待扩 |
+| 4 | Go 只读 KB repo + 混合检索/RRF/Rerank | `internal/biz/kb.go`、`internal/data/kb.go`、`internal/service` | 只查 `active_chunks` 混合召回（`rag_search_tokens` 同构）；Rerank 降级可测；返回结构化引用 | 下一迭代（jade 尚无 KB 代码） |
 
 ## 10. 每次迭代前的检查清单
 
 - [ ] 这次改动对应 P1–P4 或哪个 M 里程碑？是否只动必要的纵切？
 - [ ] 是否保持分层：`service` 不碰 PO，`biz` 不碰 DTO/PO，`data` 不碰 DTO？
-- [ ] KB 读写边界是否清晰：Python 写 `kb`，Go 只读，查询是否始终带 `kb_version`？
-- [ ] `embedding` 是否为 1024 维 `BAAI/bge-m3`，归一化与距离算子是否和 Python 一致？
-- [ ] 新增/修改 PostgreSQL 表时，是否正确处理 JSONB、GIN/HNSW 索引、幂等与回滚？
+- [ ] KB 读写边界是否清晰：Python（`rag-pipline`）写，Go 只读 `active_chunks`，查询是否始终限定当前生效版本？
+- [ ] `embedding` 是否为 1024 维 `BAAI/bge-m3`，L2 归一化、cosine `<=>` 与 `rag_search_tokens` 分词是否和 Python 一致？
+- [ ] 新增/修改 PostgreSQL 表时，是否正确处理 JSONB、GIN/HNSW 索引、幂等与回滚（由 Python 迁移侧负责）？
 - [ ] 中文口语查询是否同时覆盖向量、全文和 JSONB 预过滤，而不是只测英文关键词？
 - [ ] 工具参数是否有 JSON Schema、超时/重试、降级和最大迭代限制？
 - [ ] SSE 引用是否能解析回真实 chunk，且不会出现未检索到的 `[n]`？
-- [ ] 是否记录 trace、工具链、TTFT、Token、`kb_version` 与降级原因？
+- [ ] 是否记录 trace、工具链、TTFT、Token、引用切片的 `version_id` 与降级原因？
 - [ ] 评测是否使用冻结黄金集和固定配置，指标是否真实可复现？
 - [ ] 鉴权/限流/配额/预算是否 fail closed，是否避免泄露 Key 和完整敏感对话？
 - [ ] 资料版权、医疗安全提示和 Demo 数据隔离是否检查？
