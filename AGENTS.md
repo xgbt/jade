@@ -52,12 +52,13 @@ design rather than add the import.
 
 **service (DTO ↔ DO)**
 
-- `convert<Resource>` parses an incoming proto into a DO. The reverse
-  direction is built inline at the return site; the reply type is
-  whatever the proto declares — usually the resource itself
-  (`return &v1.<Resource>{...}, nil`), sometimes a list wrapper
-  (`*v1.<Resources>Set`), or `&emptypb.Empty{}` for deletes. Inlining
-  keeps each handler self-contained.
+- `to<Resource>DO` parses an incoming proto into a DO; `to<Resource>DTO`
+  (and `to<Resource><Part>DTO` for nested models) maps a DO back to the
+  proto reply type. Name helpers by destination (`DO` / `DTO`) instead of
+  a generic `convert...` prefix, so the direction is obvious at the call
+  site. The reply type is whatever the proto declares — usually the
+  resource itself (`return &v1.<Resource>{...}, nil`), sometimes a list
+  wrapper (`*v1.<Resources>Set`), or `&emptypb.Empty{}` for deletes.
 - Embed `Unimplemented<Resource>ServiceServer`.
 - Parse AIP list requests via `filtering` / `ordering` / `pagination`;
   apply `fieldmask.Update` for partial updates.
@@ -69,6 +70,9 @@ design rather than add the import.
 
 - Owns the DO (`type <Resource> struct` — no proto, no storage tags),
   the usecase, and the repo interface (`type <Resource>Repo interface`).
+- Domain only: DOs, usecases, repo interfaces, domain policies/validation.
+  Never place cross-layer conversion helpers in `biz`; DTO ↔ DO lives in
+  `service`, PO ↔ DO lives in `data`.
 - Owns typed errors built with `errors.NotFound` / `errors.BadRequest`
   plus the API error reason enum.
 - Owns `ListOption` helpers — `ListFilter`, `ListOrderBy`, `ListOffset`,
@@ -81,9 +85,9 @@ design rather than add the import.
   the interface, never the concrete type:
   `func New<Resource>Repo(d *Data) biz.<Resource>Repo`.
 - _PO and conversion_: define a PO when the storage shape diverges from
-  the DO. PO types stay inside `data`. Use free functions
-  `new<Resource>` (DO → PO, write) and `toBiz` (PO → DO, read).
-  Driver-specific builder types never leave `data`.
+  the DO. PO types stay inside `data`. Name free conversion functions by
+  destination: `to<Resource>PO` (DO → PO, write) and `to<Resource>DO`
+  (PO → DO, read). Driver-specific builder types never leave `data`.
 - _Shared clients_: `*Data` (declared in `internal/data/data.go`) holds
   long-lived storage clients. Repos receive `*Data` and never construct
   their own clients.
@@ -130,7 +134,10 @@ Regenerate via `make api`, `make config`, or `make all`; never hand-edit
 - Types: repo `<Resource>Repo`, usecase `<Resource>Usecase`, service
   `<Resource>Service`. PO types live inside `internal/data/`; pick a
   name that fits the storage driver and convert with
-  `new<Resource>(do)` / `toBiz(po)` free functions.
+  `to<Resource>PO(do)` / `to<Resource>DO(po)` free functions.
+- Conversions are named by destination at every layer: service
+  `to<Resource>DO` (DTO → DO) / `to<Resource>DTO` (DO → DTO); data
+  `to<Resource>DO` (PO → DO) / `to<Resource>PO` (DO → PO).
 - Error reasons: declared in `api/<domain>/<version>/error_reason.proto`,
   surfaced as `Err<Resource><Cause>` in `biz`.
 

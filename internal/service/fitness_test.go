@@ -211,7 +211,7 @@ func (s *fakeChatStream) Send(event *v1.SendChatMessageResponse) error {
 }
 
 func TestConvertUserProfileRoundTrip(t *testing.T) {
-	if convertUserProfile(nil) != nil || convertUserProfileDO(nil) != nil {
+	if toUserProfileDTO(nil) != nil || toUserProfileDO(nil) != nil {
 		t.Fatal("nil profiles must convert to nil")
 	}
 
@@ -224,21 +224,21 @@ func TestConvertUserProfileRoundTrip(t *testing.T) {
 		Equipment:   "哑铃",
 		DaysPerWeek: 4,
 	}
-	dto := convertUserProfile(do)
+	dto := toUserProfileDTO(do)
 	if dto.GetId() != id.String() || dto.GetHeightCm() != 175 || dto.GetDaysPerWeek() != 4 {
-		t.Fatalf("convertUserProfile() = %+v", dto)
+		t.Fatalf("toUserProfileDTO() = %+v", dto)
 	}
-	back := convertUserProfileDO(dto)
+	back := toUserProfileDO(dto)
 	if back.HeightCM != 175 || back.WeightKg != 70.5 || back.Goal != "增肌" || back.Equipment != "哑铃" || back.DaysPerWeek != 4 {
-		t.Fatalf("convertUserProfileDO() = %+v", back)
+		t.Fatalf("toUserProfileDO() = %+v", back)
 	}
 	if back.ID != uuid.Nil {
-		t.Fatalf("convertUserProfileDO() id = %v, want nil uuid (server assigned)", back.ID)
+		t.Fatalf("toUserProfileDO() id = %v, want nil uuid (server assigned)", back.ID)
 	}
 }
 
 func TestConvertTrainingPlan(t *testing.T) {
-	if convertTrainingPlan(nil) != nil {
+	if toTrainingPlanDTO(nil) != nil {
 		t.Fatal("nil plan must convert to nil")
 	}
 	createdAt := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
@@ -259,9 +259,9 @@ func TestConvertTrainingPlan(t *testing.T) {
 			}},
 		},
 	}
-	dto := convertTrainingPlan(do)
+	dto := toTrainingPlanDTO(do)
 	if dto.GetId() != id.String() || dto.GetName() != "三练计划" || dto.GetStatus() != "active" {
-		t.Fatalf("convertTrainingPlan() = %+v", dto)
+		t.Fatalf("toTrainingPlanDTO() = %+v", dto)
 	}
 	if !dto.GetCreatedAt().AsTime().Equal(createdAt) {
 		t.Fatalf("CreatedAt = %v, want %v", dto.GetCreatedAt().AsTime(), createdAt)
@@ -270,12 +270,12 @@ func TestConvertTrainingPlan(t *testing.T) {
 	exercise := day.GetExercises()[0]
 	if day.GetDay() != "周一" || day.GetFocus() != "下肢" || exercise.GetName() != "深蹲" ||
 		exercise.GetSets() != 4 || exercise.GetReps() != 8 || exercise.GetWeightKg() != 60 || exercise.GetNotes() != "保持核心收紧" {
-		t.Fatalf("convertTrainingPlan() content = %+v", dto.GetContent())
+		t.Fatalf("toTrainingPlanDTO() content = %+v", dto.GetContent())
 	}
 }
 
 func TestConvertWorkoutLog(t *testing.T) {
-	if convertWorkoutLog(nil) != nil || convertWorkoutLogDO(nil) != nil {
+	if toWorkoutLogDTO(nil) != nil || toWorkoutLogDO(nil) != nil {
 		t.Fatal("nil workout logs must convert to nil")
 	}
 	id := uuid.New()
@@ -284,44 +284,44 @@ func TestConvertWorkoutLog(t *testing.T) {
 	do := &biz.WorkoutLog{
 		ID: id, PlanID: planID, Exercise: "卧推", WeightKg: 50, Reps: 10, RPE: 8.5, LoggedAt: loggedAt,
 	}
-	dto := convertWorkoutLog(do)
+	dto := toWorkoutLogDTO(do)
 	if dto.GetId() != id.String() || dto.GetPlanId() != planID.String() || dto.GetExercise() != "卧推" ||
 		dto.GetWeightKg() != 50 || dto.GetReps() != 10 || dto.GetRpe() != 8.5 || !dto.GetLoggedAt().AsTime().Equal(loggedAt) {
-		t.Fatalf("convertWorkoutLog() = %+v", dto)
+		t.Fatalf("toWorkoutLogDTO() = %+v", dto)
 	}
 
-	back := convertWorkoutLogDO(dto)
+	back := toWorkoutLogDO(dto)
 	if back.PlanID != planID || back.Exercise != "卧推" || back.WeightKg != 50 || back.Reps != 10 || back.RPE != 8.5 {
-		t.Fatalf("convertWorkoutLogDO() = %+v", back)
+		t.Fatalf("toWorkoutLogDO() = %+v", back)
 	}
 	if !back.LoggedAt.IsZero() {
-		t.Fatalf("convertWorkoutLogDO() LoggedAt = %v, want zero so the usecase sets now()", back.LoggedAt)
+		t.Fatalf("toWorkoutLogDO() LoggedAt = %v, want zero so the usecase sets now()", back.LoggedAt)
 	}
 
-	invalid := convertWorkoutLogDO(&v1.WorkoutLog{PlanId: "not-a-uuid", Exercise: "深蹲", Reps: 5})
+	invalid := toWorkoutLogDO(&v1.WorkoutLog{PlanId: "not-a-uuid", Exercise: "深蹲", Reps: 5})
 	if invalid.PlanID != uuid.Nil {
-		t.Fatalf("convertWorkoutLogDO(invalid plan id) = %v, want nil uuid", invalid.PlanID)
+		t.Fatalf("toWorkoutLogDO(invalid plan id) = %v, want nil uuid", invalid.PlanID)
 	}
 }
 
 func TestConvertChatMessage(t *testing.T) {
-	if convertChatMessage(nil) != nil {
+	if toChatMessageDTO(nil) != nil {
 		t.Fatal("nil message must convert to nil")
 	}
 	id := uuid.New()
 	createdAt := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
-	dto := convertChatMessage(&biz.ChatMessage{
+	dto := toChatMessageDTO(&biz.ChatMessage{
 		ID: id, SessionID: "default", Role: biz.ChatRoleAssistant, Content: "你好", CreatedAt: createdAt,
 	})
 	if dto.GetId() != id.String() || dto.GetSessionId() != "default" || dto.GetRole() != biz.ChatRoleAssistant ||
 		dto.GetContent() != "你好" || !dto.GetCreatedAt().AsTime().Equal(createdAt) {
-		t.Fatalf("convertChatMessage() = %+v", dto)
+		t.Fatalf("toChatMessageDTO() = %+v", dto)
 	}
 }
 
 func TestConvertTrainingPlanTimestamp(t *testing.T) {
 	createdAt := time.Date(2026, 12, 25, 8, 30, 0, 0, time.UTC)
-	dto := convertTrainingPlan(&biz.TrainingPlan{CreatedAt: createdAt})
+	dto := toTrainingPlanDTO(&biz.TrainingPlan{CreatedAt: createdAt})
 	if dto.GetCreatedAt() == nil || !dto.GetCreatedAt().AsTime().Equal(createdAt) {
 		t.Fatalf("CreatedAt = %v, want %v", dto.GetCreatedAt(), timestamppb.New(createdAt))
 	}

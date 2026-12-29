@@ -30,7 +30,7 @@ func NewUserProfileRepo(data *Data) biz.UserProfileRepo {
 	return &userProfileRepo{data: data}
 }
 
-func toBizUserProfile(po *ent.UserProfile) *biz.UserProfile {
+func toUserProfileDO(po *ent.UserProfile) *biz.UserProfile {
 	if po == nil {
 		return nil
 	}
@@ -54,7 +54,7 @@ func (r *userProfileRepo) FindProfile(ctx context.Context) (*biz.UserProfile, er
 		}
 		return nil, err
 	}
-	return toBizUserProfile(po), nil
+	return toUserProfileDO(po), nil
 }
 
 func (r *userProfileRepo) SaveProfile(ctx context.Context, profile *biz.UserProfile) (*biz.UserProfile, error) {
@@ -75,7 +75,7 @@ func (r *userProfileRepo) SaveProfile(ctx context.Context, profile *biz.UserProf
 		if err != nil {
 			return nil, err
 		}
-		return toBizUserProfile(po), nil
+		return toUserProfileDO(po), nil
 	}
 	if !ent.IsNotFound(err) {
 		return nil, err
@@ -91,7 +91,7 @@ func (r *userProfileRepo) SaveProfile(ctx context.Context, profile *biz.UserProf
 	if err != nil {
 		return nil, err
 	}
-	return toBizUserProfile(po), nil
+	return toUserProfileDO(po), nil
 }
 
 // --- 训练计划 ---
@@ -123,7 +123,7 @@ type planExerciseJSON struct {
 	Notes    string  `json:"notes"`
 }
 
-func newPlanJSON(content biz.TrainingPlanContent) (jsontext.Value, error) {
+func toPlanJSON(content biz.TrainingPlanContent) (jsontext.Value, error) {
 	payload := planJSON{
 		Summary: content.Summary,
 		Days: lo.Map(content.Days, func(day biz.TrainingPlanDay, _ int) planDayJSON {
@@ -149,7 +149,7 @@ func newPlanJSON(content biz.TrainingPlanContent) (jsontext.Value, error) {
 	return jsontext.Value(raw), nil
 }
 
-func toBizTrainingPlan(po *ent.TrainingPlan) (*biz.TrainingPlan, error) {
+func toTrainingPlanDO(po *ent.TrainingPlan) (*biz.TrainingPlan, error) {
 	if po == nil {
 		return nil, nil
 	}
@@ -188,7 +188,7 @@ func (r *trainingPlanRepo) CreateActivePlan(ctx context.Context, plan *biz.Train
 	if plan == nil {
 		return nil, biz.ErrPlanInvalid
 	}
-	payload, err := newPlanJSON(plan.Content)
+	payload, err := toPlanJSON(plan.Content)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +222,7 @@ func (r *trainingPlanRepo) CreateActivePlan(ctx context.Context, plan *biz.Train
 		return nil, err
 	}
 	committed = true
-	return toBizTrainingPlan(po)
+	return toTrainingPlanDO(po)
 }
 
 func (r *trainingPlanRepo) FindPlanByID(ctx context.Context, id uuid.UUID) (*biz.TrainingPlan, error) {
@@ -233,7 +233,7 @@ func (r *trainingPlanRepo) FindPlanByID(ctx context.Context, id uuid.UUID) (*biz
 		}
 		return nil, err
 	}
-	return toBizTrainingPlan(po)
+	return toTrainingPlanDO(po)
 }
 
 func (r *trainingPlanRepo) FindActivePlan(ctx context.Context) (*biz.TrainingPlan, error) {
@@ -247,7 +247,7 @@ func (r *trainingPlanRepo) FindActivePlan(ctx context.Context) (*biz.TrainingPla
 		}
 		return nil, err
 	}
-	return toBizTrainingPlan(po)
+	return toTrainingPlanDO(po)
 }
 
 func (r *trainingPlanRepo) ListPlans(ctx context.Context, limit int) ([]*biz.TrainingPlan, error) {
@@ -259,7 +259,7 @@ func (r *trainingPlanRepo) ListPlans(ctx context.Context, limit int) ([]*biz.Tra
 		return nil, err
 	}
 	return lo.MapErr(pos, func(po *ent.TrainingPlan, _ int) (*biz.TrainingPlan, error) {
-		return toBizTrainingPlan(po)
+		return toTrainingPlanDO(po)
 	})
 }
 
@@ -273,7 +273,7 @@ func NewWorkoutLogRepo(data *Data) biz.WorkoutLogRepo {
 	return &workoutLogRepo{data: data}
 }
 
-func toBizWorkoutLog(po *ent.WorkoutLog) *biz.WorkoutLog {
+func toWorkoutLogDO(po *ent.WorkoutLog) *biz.WorkoutLog {
 	if po == nil {
 		return nil
 	}
@@ -307,7 +307,7 @@ func (r *workoutLogRepo) CreateWorkoutLog(ctx context.Context, log *biz.WorkoutL
 	if err != nil {
 		return nil, err
 	}
-	return toBizWorkoutLog(po), nil
+	return toWorkoutLogDO(po), nil
 }
 
 func (r *workoutLogRepo) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID, limit int) ([]*biz.WorkoutLog, error) {
@@ -323,7 +323,7 @@ func (r *workoutLogRepo) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID,
 		return nil, err
 	}
 	return lo.Map(pos, func(po *ent.WorkoutLog, _ int) *biz.WorkoutLog {
-		return toBizWorkoutLog(po)
+		return toWorkoutLogDO(po)
 	}), nil
 }
 
@@ -348,7 +348,7 @@ func NewChatMessageRepo(data *Data) biz.ChatMessageRepo {
 	return &chatMessageRepo{data: data}
 }
 
-func toBizChatMessage(po *ent.ChatMessage) *biz.ChatMessage {
+func toChatMessageDO(po *ent.ChatMessage) *biz.ChatMessage {
 	if po == nil {
 		return nil
 	}
@@ -373,7 +373,7 @@ func (r *chatMessageRepo) AppendChatMessage(ctx context.Context, message *biz.Ch
 	if err != nil {
 		return nil, err
 	}
-	return toBizChatMessage(po), nil
+	return toChatMessageDO(po), nil
 }
 
 func (r *chatMessageRepo) ListChatMessages(ctx context.Context, sessionID string, limit int) ([]*biz.ChatMessage, error) {
@@ -389,6 +389,6 @@ func (r *chatMessageRepo) ListChatMessages(ctx context.Context, sessionID string
 	// 供提示词注入与前端展示使用。
 	slices.Reverse(pos)
 	return lo.Map(pos, func(po *ent.ChatMessage, _ int) *biz.ChatMessage {
-		return toBizChatMessage(po)
+		return toChatMessageDO(po)
 	}), nil
 }

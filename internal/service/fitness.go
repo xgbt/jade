@@ -27,15 +27,15 @@ func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest
 	if err != nil {
 		return nil, err
 	}
-	return &v1.GetProfileResponse{Profile: convertUserProfile(profile)}, nil
+	return &v1.GetProfileResponse{Profile: toUserProfileDTO(profile)}, nil
 }
 
 func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.SaveProfileResponse, error) {
-	profile, err := s.uc.SaveProfile(ctx, convertUserProfileDO(req.GetProfile()))
+	profile, err := s.uc.SaveProfile(ctx, toUserProfileDO(req.GetProfile()))
 	if err != nil {
 		return nil, err
 	}
-	return &v1.SaveProfileResponse{Profile: convertUserProfile(profile)}, nil
+	return &v1.SaveProfileResponse{Profile: toUserProfileDTO(profile)}, nil
 }
 
 func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
@@ -43,7 +43,7 @@ func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.Generat
 	if err != nil {
 		return nil, err
 	}
-	return &v1.GenerateTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
+	return &v1.GenerateTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
 }
 
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
@@ -53,7 +53,7 @@ func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrai
 	}
 	return &v1.ListTrainingPlansResponse{
 		Plans: lo.Map(plans, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
-			return convertTrainingPlan(plan)
+			return toTrainingPlanDTO(plan)
 		}),
 	}, nil
 }
@@ -67,15 +67,15 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 	if err != nil {
 		return nil, err
 	}
-	return &v1.GetTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
+	return &v1.GetTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
 }
 
 func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.CreateWorkoutLogResponse, error) {
-	log, err := s.uc.CreateWorkoutLog(ctx, convertWorkoutLogDO(req.GetLog()))
+	log, err := s.uc.CreateWorkoutLog(ctx, toWorkoutLogDO(req.GetLog()))
 	if err != nil {
 		return nil, err
 	}
-	return &v1.CreateWorkoutLogResponse{Log: convertWorkoutLog(log)}, nil
+	return &v1.CreateWorkoutLogResponse{Log: toWorkoutLogDTO(log)}, nil
 }
 
 func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkoutLogsRequest) (*v1.ListWorkoutLogsResponse, error) {
@@ -93,7 +93,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 	}
 	return &v1.ListWorkoutLogsResponse{
 		Logs: lo.Map(logs, func(log *biz.WorkoutLog, _ int) *v1.WorkoutLog {
-			return convertWorkoutLog(log)
+			return toWorkoutLogDTO(log)
 		}),
 	}, nil
 }
@@ -116,7 +116,7 @@ func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatM
 	}
 	return &v1.ListChatMessagesResponse{
 		Messages: lo.Map(messages, func(message *biz.ChatMessage, _ int) *v1.ChatMessage {
-			return convertChatMessage(message)
+			return toChatMessageDTO(message)
 		}),
 	}, nil
 }
@@ -140,7 +140,7 @@ func (s *FitnessService) SendChatMessage(
 		return err
 	}
 	return stream.Send(&v1.SendChatMessageResponse{
-		Message: convertChatMessage(assistant),
+		Message: toChatMessageDTO(assistant),
 		Done:    true,
 	})
 }
@@ -152,7 +152,7 @@ func parseUUID(raw string) (uuid.UUID, error) {
 	return uuid.Parse(raw)
 }
 
-func convertUserProfile(in *biz.UserProfile) *v1.UserProfile {
+func toUserProfileDTO(in *biz.UserProfile) *v1.UserProfile {
 	if in == nil {
 		return nil
 	}
@@ -166,7 +166,7 @@ func convertUserProfile(in *biz.UserProfile) *v1.UserProfile {
 	}
 }
 
-func convertUserProfileDO(in *v1.UserProfile) *biz.UserProfile {
+func toUserProfileDO(in *v1.UserProfile) *biz.UserProfile {
 	if in == nil {
 		return nil
 	}
@@ -179,7 +179,7 @@ func convertUserProfileDO(in *v1.UserProfile) *biz.UserProfile {
 	}
 }
 
-func convertTrainingPlan(in *biz.TrainingPlan) *v1.TrainingPlan {
+func toTrainingPlanDTO(in *biz.TrainingPlan) *v1.TrainingPlan {
 	if in == nil {
 		return nil
 	}
@@ -187,12 +187,12 @@ func convertTrainingPlan(in *biz.TrainingPlan) *v1.TrainingPlan {
 		Id:        in.ID.String(),
 		Name:      in.Name,
 		Status:    in.Status,
-		Content:   convertTrainingPlanContent(in.Content),
+		Content:   toTrainingPlanContentDTO(in.Content),
 		CreatedAt: timestamppb.New(in.CreatedAt),
 	}
 }
 
-func convertTrainingPlanContent(in biz.TrainingPlanContent) *v1.TrainingPlanContent {
+func toTrainingPlanContentDTO(in biz.TrainingPlanContent) *v1.TrainingPlanContent {
 	return &v1.TrainingPlanContent{
 		Summary: in.Summary,
 		Days: lo.Map(in.Days, func(day biz.TrainingPlanDay, _ int) *v1.TrainingPlanDay {
@@ -213,7 +213,7 @@ func convertTrainingPlanContent(in biz.TrainingPlanContent) *v1.TrainingPlanCont
 	}
 }
 
-func convertWorkoutLog(in *biz.WorkoutLog) *v1.WorkoutLog {
+func toWorkoutLogDTO(in *biz.WorkoutLog) *v1.WorkoutLog {
 	if in == nil {
 		return nil
 	}
@@ -228,7 +228,7 @@ func convertWorkoutLog(in *biz.WorkoutLog) *v1.WorkoutLog {
 	}
 }
 
-func convertWorkoutLogDO(in *v1.WorkoutLog) *biz.WorkoutLog {
+func toWorkoutLogDO(in *v1.WorkoutLog) *biz.WorkoutLog {
 	if in == nil {
 		return nil
 	}
@@ -242,7 +242,7 @@ func convertWorkoutLogDO(in *v1.WorkoutLog) *biz.WorkoutLog {
 	}
 }
 
-func convertChatMessage(in *biz.ChatMessage) *v1.ChatMessage {
+func toChatMessageDTO(in *biz.ChatMessage) *v1.ChatMessage {
 	if in == nil {
 		return nil
 	}
