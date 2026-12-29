@@ -51,7 +51,7 @@ func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrai
 }
 
 func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainingPlanRequest) (*v1.GetTrainingPlanResponse, error) {
-	id, err := parseUUID(req.GetId())
+	id, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, biz.ErrPlanInvalid
 	}
@@ -73,7 +73,7 @@ func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWor
 func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkoutLogsRequest) (*v1.ListWorkoutLogsResponse, error) {
 	var planID *uuid.UUID
 	if req.GetPlanId() != "" {
-		parsed, err := parseUUID(req.GetPlanId())
+		parsed, err := uuid.Parse(req.GetPlanId())
 		if err != nil {
 			return nil, biz.ErrPlanInvalid
 		}
@@ -91,7 +91,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 }
 
 func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWorkoutLogRequest) (*v1.DeleteWorkoutLogResponse, error) {
-	id, err := parseUUID(req.GetId())
+	id, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, biz.ErrWorkoutInvalid
 	}
@@ -99,13 +99,6 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 		return nil, err
 	}
 	return &v1.DeleteWorkoutLogResponse{}, nil
-}
-
-func parseUUID(raw string) (uuid.UUID, error) {
-	if raw == "" {
-		return uuid.Nil, biz.ErrPlanInvalid
-	}
-	return uuid.Parse(raw)
 }
 
 func toUserProfileDTO(in *biz.UserProfile) *v1.UserProfile {
