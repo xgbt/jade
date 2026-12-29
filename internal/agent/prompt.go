@@ -1,8 +1,12 @@
-package biz
+package agent
 
 import (
 	"fmt"
 	"strings"
+
+	"github.com/xgbt/jade/internal/biz"
+
+	"github.com/cloudwego/eino/schema"
 )
 
 // coachInstruction 中的 {Profile} / {Plan} / {Logs} 占位符由 adk.WithSessionValues 注入。
@@ -26,6 +30,7 @@ const planInstruction = `你是专业体能教练。请根据用户档案、当�
 计划必须覆盖用户要求的每周训练天数，动作必须符合其可用器械；体重或力量不足时把 weight_kg 设为 0 或保守重量。
 若近期记录显示 RPE 较高，应控制负荷增量；若记录很少，则以建立动作模式和训练习惯为主。`
 
+// planJSONSchema 与 biz.validatePlanSpec 约束保持一致（字段、天数 1-7、组数 1-10、次数 1-100、重量 0-500）。
 const planJSONSchema = `{
   "type": "object",
   "additionalProperties": false,
@@ -68,7 +73,7 @@ const planJSONSchema = `{
 
 const planSystemInstruction = planInstruction + "\n\n必须严格符合以下 JSON Schema：\n" + planJSONSchema
 
-func formatProfileForPrompt(profile *UserProfile) string {
+func formatProfileForPrompt(profile *biz.UserProfile) string {
 	if profile == nil {
 		return "未创建"
 	}
@@ -76,7 +81,7 @@ func formatProfileForPrompt(profile *UserProfile) string {
 		profile.HeightCM, profile.WeightKg, profile.Goal, profile.Equipment, profile.DaysPerWeek)
 }
 
-func formatPlanForPrompt(plan *TrainingPlan) string {
+func formatPlanForPrompt(plan *biz.TrainingPlan) string {
 	if plan == nil {
 		return "暂无训练计划"
 	}
@@ -98,7 +103,7 @@ func formatPlanForPrompt(plan *TrainingPlan) string {
 	return strings.TrimSpace(b.String())
 }
 
-func formatLogsForPrompt(logs []*WorkoutLog) string {
+func formatLogsForPrompt(logs []*biz.WorkoutLog) string {
 	if len(logs) == 0 {
 		return "暂无训练记录"
 	}
@@ -110,7 +115,7 @@ func formatLogsForPrompt(logs []*WorkoutLog) string {
 	return strings.TrimSpace(b.String())
 }
 
-func formatPlanRequest(input AgentContext) string {
+func formatPlanRequest(input biz.AgentContext) string {
 	var b strings.Builder
 	b.WriteString("【用户档案】\n")
 	b.WriteString(formatProfileForPrompt(input.Profile))
@@ -120,4 +125,25 @@ func formatPlanRequest(input AgentContext) string {
 	b.WriteString(formatLogsForPrompt(input.RecentLogs))
 	b.WriteString("\n\n请生成下一版训练计划，并给出简短摘要。")
 	return b.String()
+}
+
+// buildChatMessages 将历史消息转换为模型消息；历史末尾没有当前用户输入时补上，避免调用方只传历史时丢问题。
+func buildChatMessages(input biz.AgentChatInput) []*schema.Message {
+	messages := make([]*schema.Message, 0, len(input.History)+1)
+	for _, message := range input.History {
+		if message == nil {
+			continue
+		}
+		switch message.Role {
+		case biz.ChatRoleUser:
+			messages = append(messages, schema.UserMessage(message.Content))
+		case biz.ChatRoleAssistant:
+			messages = append(messages, schema.AssistantMessage(message.Content, nil))
+		}
+	}
+	last := len(messages) - 1
+	if last < 0 || messages[last].Role != schema.User || messages[last].Content != input.UserContent {
+		messages = append(messages, schema.UserMessage(input.UserContent))
+	}
+	return messages
 }

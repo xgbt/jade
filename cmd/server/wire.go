@@ -6,6 +6,7 @@ package main
 import (
 	"log/slog"
 
+	"github.com/xgbt/jade/internal/agent"
 	"github.com/xgbt/jade/internal/biz"
 	"github.com/xgbt/jade/internal/conf"
 	"github.com/xgbt/jade/internal/data"
@@ -17,5 +18,5 @@ import (
 )
 
 func wireApp(*conf.Server, *conf.Data, *conf.AI, *slog.Logger) (*kratos.App, func(), error) {
-	panic(wire.Build(server.ProviderSet, data.ProviderSet, biz.ProviderSet, service.ProviderSet, newApp))
+	panic(wire.Build(server.ProviderSet, data.ProviderSet, biz.ProviderSet, agent.ProviderSet, service.ProviderSet, newApp))
 }

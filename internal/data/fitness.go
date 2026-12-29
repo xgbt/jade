@@ -6,7 +6,6 @@ import (
 	"encoding/json/jsontext"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/xgbt/jade/internal/biz"
 	"github.com/xgbt/jade/internal/data/ent"
@@ -104,18 +103,18 @@ func NewTrainingPlanRepo(data *Data) biz.TrainingPlanRepo {
 	return &trainingPlanRepo{data: data}
 }
 
-type planContentPO struct {
-	Summary string      `json:"summary"`
-	Days    []planDayPO `json:"days"`
+type planContentJSON struct {
+	Summary string        `json:"summary"`
+	Days    []planDayJSON `json:"days"`
 }
 
-type planDayPO struct {
-	Day       string           `json:"day"`
-	Focus     string           `json:"focus"`
-	Exercises []planExercisePO `json:"exercises"`
+type planDayJSON struct {
+	Day       string             `json:"day"`
+	Focus     string             `json:"focus"`
+	Exercises []planExerciseJSON `json:"exercises"`
 }
 
-type planExercisePO struct {
+type planExerciseJSON struct {
 	Name     string  `json:"name"`
 	Sets     int     `json:"sets"`
 	Reps     int     `json:"reps"`
@@ -123,10 +122,10 @@ type planExercisePO struct {
 	Notes    string  `json:"notes"`
 }
 
-func toPlanContentPO(spec biz.PlanSpec) (jsontext.Value, error) {
-	payload := planContentPO{
+func toPlanContentJSON(spec biz.PlanSpec) (jsontext.Value, error) {
+	payload := planContentJSON{
 		Summary: spec.Summary,
-		Days:    toPlanDaysPO(spec.Days),
+		Days:    toPlanDaysJSON(spec.Days),
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -135,19 +134,19 @@ func toPlanContentPO(spec biz.PlanSpec) (jsontext.Value, error) {
 	return jsontext.Value(raw), nil
 }
 
-func toPlanDaysPO(days []biz.PlanDay) []planDayPO {
-	return lo.Map(days, func(day biz.PlanDay, _ int) planDayPO {
-		return planDayPO{
+func toPlanDaysJSON(days []biz.PlanDay) []planDayJSON {
+	return lo.Map(days, func(day biz.PlanDay, _ int) planDayJSON {
+		return planDayJSON{
 			Day:       day.Day,
 			Focus:     day.Focus,
-			Exercises: toPlanExercisesPO(day.Exercises),
+			Exercises: toPlanExercisesJSON(day.Exercises),
 		}
 	})
 }
 
-func toPlanExercisesPO(exercises []biz.PlanExercise) []planExercisePO {
-	return lo.Map(exercises, func(exercise biz.PlanExercise, _ int) planExercisePO {
-		return planExercisePO{
+func toPlanExercisesJSON(exercises []biz.PlanExercise) []planExerciseJSON {
+	return lo.Map(exercises, func(exercise biz.PlanExercise, _ int) planExerciseJSON {
+		return planExerciseJSON{
 			Name:     exercise.Name,
 			Sets:     exercise.Sets,
 			Reps:     exercise.Reps,
@@ -157,7 +156,7 @@ func toPlanExercisesPO(exercises []biz.PlanExercise) []planExercisePO {
 	})
 }
 
-func toPlanSpecDO(name string, payload planContentPO) biz.PlanSpec {
+func toPlanSpecDO(name string, payload planContentJSON) biz.PlanSpec {
 	return biz.PlanSpec{
 		Name:    name,
 		Summary: payload.Summary,
@@ -165,8 +164,8 @@ func toPlanSpecDO(name string, payload planContentPO) biz.PlanSpec {
 	}
 }
 
-func toPlanDaysDO(days []planDayPO) []biz.PlanDay {
-	return lo.Map(days, func(day planDayPO, _ int) biz.PlanDay {
+func toPlanDaysDO(days []planDayJSON) []biz.PlanDay {
+	return lo.Map(days, func(day planDayJSON, _ int) biz.PlanDay {
 		return biz.PlanDay{
 			Day:       day.Day,
 			Focus:     day.Focus,
@@ -175,8 +174,8 @@ func toPlanDaysDO(days []planDayPO) []biz.PlanDay {
 	})
 }
 
-func toPlanExercisesDO(exercises []planExercisePO) []biz.PlanExercise {
-	return lo.Map(exercises, func(exercise planExercisePO, _ int) biz.PlanExercise {
+func toPlanExercisesDO(exercises []planExerciseJSON) []biz.PlanExercise {
+	return lo.Map(exercises, func(exercise planExerciseJSON, _ int) biz.PlanExercise {
 		return biz.PlanExercise{
 			Name:     exercise.Name,
 			Sets:     exercise.Sets,
@@ -191,7 +190,7 @@ func toTrainingPlanDO(po *ent.TrainingPlan) (*biz.TrainingPlan, error) {
 	if po == nil {
 		return nil, nil
 	}
-	var payload planContentPO
+	var payload planContentJSON
 	if err := json.Unmarshal(po.PlanJSON, &payload); err != nil {
 		return nil, fmt.Errorf("decode plan_json for %s: %w", po.ID, err)
 	}
@@ -207,7 +206,7 @@ func (r *trainingPlanRepo) CreateActivePlan(ctx context.Context, plan *biz.Train
 	if plan == nil {
 		return nil, biz.ErrPlanInvalid
 	}
-	payload, err := toPlanContentPO(plan.PlanSpec)
+	payload, err := toPlanContentJSON(plan.PlanSpec)
 	if err != nil {
 		return nil, err
 	}
@@ -307,13 +306,10 @@ func toWorkoutLogDO(po *ent.WorkoutLog) *biz.WorkoutLog {
 	}
 }
 
+// CreateWorkoutLog 只负责持久化；logged_at 的默认值由 biz 用例统一填充。
 func (r *workoutLogRepo) CreateWorkoutLog(ctx context.Context, log *biz.WorkoutLog) (*biz.WorkoutLog, error) {
 	if log == nil {
 		return nil, biz.ErrWorkoutInvalid
-	}
-	loggedAt := log.LoggedAt
-	if loggedAt.IsZero() {
-		loggedAt = time.Now()
 	}
 	po, err := r.data.db.WorkoutLog.Create().
 		SetPlanID(log.PlanID).
@@ -321,7 +317,7 @@ func (r *workoutLogRepo) CreateWorkoutLog(ctx context.Context, log *biz.WorkoutL
 		SetWeightKg(log.WeightKg).
 		SetReps(log.Reps).
 		SetRpe(log.RPE).
-		SetLoggedAt(loggedAt).
+		SetLoggedAt(log.LoggedAt).
 		Save(ctx)
 	if err != nil {
 		return nil, err

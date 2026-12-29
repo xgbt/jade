@@ -14,5 +14,4 @@ var ProviderSet = wire.NewSet(
 	wire.Struct(new(RepoOptions), "*"),
 	NewFitnessUsecase,
 	NewAIUsecase,
-	NewFitnessAgent,
 )

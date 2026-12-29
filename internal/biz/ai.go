@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -11,47 +12,45 @@ const (
 	defaultChatLimit   = 50
 	maxChatInputLength = 4000
 	contextLogLimit    = 30
+	maxSessionIDRunes  = 64
 )
 
 // AIUsecase 编排依赖大模型的用例：AI 训练计划生成与 AI 教练对话。
 type AIUsecase struct {
-	profileRepo UserProfileRepo
-	planRepo    TrainingPlanRepo
-	logRepo     WorkoutLogRepo
-	chatRepo    ChatMessageRepo
-	agent       Agent
+	opts  *RepoOptions
+	agent Agent
 }
 
 func NewAIUsecase(opts *RepoOptions, agent Agent) *AIUsecase {
-	return &AIUsecase{
-		profileRepo: opts.UserProfileRepo,
-		planRepo:    opts.TrainingPlanRepo,
-		logRepo:     opts.WorkoutLogRepo,
-		chatRepo:    opts.ChatMessageRepo,
-		agent:       agent,
+	return &AIUsecase{opts: opts, agent: agent}
+}
+
+// loadAgentContext 统一装配注入 Agent 的档案、生效计划与近期训练记录，
+// 生效计划缺失视为可接受的首次使用状态，其余错误向上返回。
+func (uc *AIUsecase) loadAgentContext(ctx context.Context) (AgentContext, error) {
+	profile, err := uc.opts.UserProfileRepo.FindProfile(ctx)
+	if err != nil {
+		return AgentContext{}, err
 	}
+	activePlan, err := uc.opts.TrainingPlanRepo.FindActivePlan(ctx)
+	if err != nil && !errors.Is(err, ErrPlanNotFound) {
+		return AgentContext{}, err
+	}
+	logs, err := uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, nil, contextLogLimit)
+	if err != nil {
+		return AgentContext{}, err
+	}
+	return AgentContext{Profile: profile, ActivePlan: activePlan, RecentLogs: logs}, nil
 }
 
 // GeneratePlan 生成并激活新计划，旧计划自动归档。
 func (uc *AIUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
-	profile, err := uc.profileRepo.FindProfile(ctx)
+	agentCtx, err := uc.loadAgentContext(ctx)
 	if err != nil {
-		return nil, err
-	}
-	logs, err := uc.logRepo.ListWorkoutLogs(ctx, nil, contextLogLimit)
-	if err != nil {
-		return nil, err
-	}
-	activePlan, err := uc.planRepo.FindActivePlan(ctx)
-	if err != nil && err != ErrPlanNotFound {
 		return nil, err
 	}
 
-	spec, err := uc.agent.GeneratePlan(ctx, AgentContext{
-		Profile:    profile,
-		ActivePlan: activePlan,
-		RecentLogs: logs,
-	})
+	spec, err := uc.agent.GeneratePlan(ctx, agentCtx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
@@ -59,7 +58,7 @@ func (uc *AIUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
 
-	return uc.planRepo.CreateActivePlan(ctx, toTrainingPlan(spec))
+	return uc.opts.TrainingPlanRepo.CreateActivePlan(ctx, toTrainingPlan(spec))
 }
 
 // toTrainingPlan 把通过校验的计划规格包装为生效计划记录。
@@ -110,7 +109,7 @@ func (uc *AIUsecase) ListChatMessages(ctx context.Context, sessionID string, lim
 	if limit <= 0 || limit > 200 {
 		limit = defaultChatLimit
 	}
-	return uc.chatRepo.ListChatMessages(ctx, sessionID, limit)
+	return uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, limit)
 }
 
 // Chat 持久化用户消息，把档案/计划/训练记录上下文注入 Eino Agent，
@@ -127,20 +126,12 @@ func (uc *AIUsecase) Chat(
 		return nil, ErrChatInvalid
 	}
 
-	profile, err := uc.profileRepo.FindProfile(ctx)
-	if err != nil {
-		return nil, err
-	}
-	activePlan, err := uc.planRepo.FindActivePlan(ctx)
-	if err != nil && err != ErrPlanNotFound {
-		return nil, err
-	}
-	logs, err := uc.logRepo.ListWorkoutLogs(ctx, nil, contextLogLimit)
+	agentCtx, err := uc.loadAgentContext(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := uc.chatRepo.AppendChatMessage(ctx, &ChatMessage{
+	if _, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleUser,
 		Content:   content,
@@ -148,19 +139,15 @@ func (uc *AIUsecase) Chat(
 		return nil, err
 	}
 
-	history, err := uc.chatRepo.ListChatMessages(ctx, sessionID, defaultChatLimit)
+	history, err := uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, defaultChatLimit)
 	if err != nil {
 		return nil, err
 	}
 
 	reply, err := uc.agent.Chat(ctx, AgentChatInput{
-		AgentContext: AgentContext{
-			Profile:    profile,
-			ActivePlan: activePlan,
-			RecentLogs: logs,
-		},
-		History:     history,
-		UserContent: content,
+		AgentContext: agentCtx,
+		History:      history,
+		UserContent:  content,
 	}, emit)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrChatFailed, err)
@@ -170,20 +157,22 @@ func (uc *AIUsecase) Chat(
 		return nil, ErrChatFailed
 	}
 
-	return uc.chatRepo.AppendChatMessage(ctx, &ChatMessage{
+	return uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleAssistant,
 		Content:   reply,
 	})
 }
 
+// normalizeSessionID 归一化会话 ID；按 rune 截断避免切坏多字节字符。
 func normalizeSessionID(sessionID string) string {
 	sessionID = strings.TrimSpace(sessionID)
 	if sessionID == "" {
 		return DefaultChatSessionID
 	}
-	if len(sessionID) > 64 {
-		return sessionID[:64]
+	runes := []rune(sessionID)
+	if len(runes) > maxSessionIDRunes {
+		return string(runes[:maxSessionIDRunes])
 	}
 	return sessionID
 }

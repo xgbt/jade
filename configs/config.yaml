@@ -14,10 +14,6 @@ data:
     source: "${DATABASE_SOURCE:file:jade.db?cache=shared&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)}"
     debug: false
     auto_migrate: true
-  redis:
-    addr: "${REDIS_ADDR:127.0.0.1:6379}"
-    read_timeout: 0.2s
-    write_timeout: 0.2s
 ai:
   # auto: use DeepSeek when KRATOS_AI_API_KEY is set, otherwise use the
   # deterministic local demo model. Explicit values: auto, deepseek, mock.

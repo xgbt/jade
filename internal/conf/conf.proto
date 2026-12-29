@@ -37,14 +37,7 @@ message Data {
     // 启动时按 ent schema 创建或更新表；生产环境保持 false，把迁移作为独立且经评审的步骤执行。
     bool auto_migrate = 4;
   }
-  message Redis {
-    string network = 1;
-    string addr = 2;
-    google.protobuf.Duration read_timeout = 3;
-    google.protobuf.Duration write_timeout = 4;
-  }
   Database database = 1;
-  Redis redis = 2;
 }
 
 

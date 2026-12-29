@@ -8,6 +8,7 @@ package main
 
 import (
 	"github.com/go-kratos/kratos/v3"
+	"github.com/xgbt/jade/internal/agent"
 	"github.com/xgbt/jade/internal/biz"
 	"github.com/xgbt/jade/internal/conf"
 	"github.com/xgbt/jade/internal/data"
@@ -39,12 +40,12 @@ func wireApp(confServer *conf.Server, confData *conf.Data, ai *conf.AI, logger *
 	}
 	fitnessUsecase := biz.NewFitnessUsecase(repoOptions)
 	fitnessService := service.NewFitnessService(fitnessUsecase)
-	agent, err := biz.NewFitnessAgent(ai)
+	bizAgent, err := agent.NewFitnessAgent(ai)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
-	aiUsecase := biz.NewAIUsecase(repoOptions, agent)
+	aiUsecase := biz.NewAIUsecase(repoOptions, bizAgent)
 	aiService := service.NewAIService(aiUsecase)
 	grpcServer := server.NewGRPCServer(confServer, fitnessService, aiService)
 	httpServer := server.NewHTTPServer(confServer, fitnessService, aiService)

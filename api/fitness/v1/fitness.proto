@@ -129,7 +129,8 @@ message PlanExercise {
 
 message WorkoutLog {
   string id = 1;
-  string plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // 所属训练计划；留空时由服务端挂到当前生效计划，非空但非法会被拒绝。
+  string plan_id = 2;
   string exercise = 3 [(google.api.field_behavior) = REQUIRED];
   double weight_kg = 4;
   int32 reps = 5 [(google.api.field_behavior) = REQUIRED];

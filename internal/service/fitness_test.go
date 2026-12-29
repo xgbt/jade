@@ -18,7 +18,7 @@ import (
 //
 // FitnessService 依赖具体的 *biz.FitnessUsecase，因此 service 测试在 fake 仓储与
 // fake Agent 之上构建真实 usecase。biz 层测试覆盖用例规则本身；这里覆盖传输层边界的
-// DTO 转换与输入校验。对话相关测试见 chat_test.go。
+// DTO 转换与输入校验。对话相关测试见 ai_test.go。
 
 type stubProfileRepo struct {
 	find func(context.Context) (*biz.UserProfile, error)
@@ -278,8 +278,11 @@ func TestConvertTrainingPlan(t *testing.T) {
 }
 
 func TestConvertWorkoutLog(t *testing.T) {
-	if toWorkoutLogDTO(nil) != nil || toWorkoutLogDO(nil) != nil {
+	if toWorkoutLogDTO(nil) != nil {
 		t.Fatal("nil workout logs must convert to nil")
+	}
+	if got, err := toWorkoutLogDO(nil); got != nil || err != nil {
+		t.Fatalf("toWorkoutLogDO(nil) = %v, %v, want nil, nil", got, err)
 	}
 	id := uuid.New()
 	planID := uuid.New()
@@ -293,7 +296,10 @@ func TestConvertWorkoutLog(t *testing.T) {
 		t.Fatalf("toWorkoutLogDTO() = %+v", dto)
 	}
 
-	back := toWorkoutLogDO(dto)
+	back, err := toWorkoutLogDO(dto)
+	if err != nil {
+		t.Fatalf("toWorkoutLogDO() error = %v", err)
+	}
 	if back.PlanID != planID || back.Exercise != "卧推" || back.WeightKg != 50 || back.Reps != 10 || back.RPE != 8.5 {
 		t.Fatalf("toWorkoutLogDO() = %+v", back)
 	}
@@ -301,9 +307,13 @@ func TestConvertWorkoutLog(t *testing.T) {
 		t.Fatalf("toWorkoutLogDO() LoggedAt = %v, want zero so the usecase sets now()", back.LoggedAt)
 	}
 
-	invalid := toWorkoutLogDO(&v1.WorkoutLog{PlanId: "not-a-uuid", Exercise: "深蹲", Reps: 5})
-	if invalid.PlanID != uuid.Nil {
-		t.Fatalf("toWorkoutLogDO(invalid plan id) = %v, want nil uuid", invalid.PlanID)
+	// plan_id 留空时由用例挂到当前生效计划；非空但非法必须被拒绝。
+	withoutPlan, err := toWorkoutLogDO(&v1.WorkoutLog{Exercise: "深蹲", Reps: 5})
+	if err != nil || withoutPlan.PlanID != uuid.Nil {
+		t.Fatalf("toWorkoutLogDO(empty plan id) = %+v, %v, want nil uuid and no error", withoutPlan, err)
+	}
+	if got, err := toWorkoutLogDO(&v1.WorkoutLog{PlanId: "not-a-uuid", Exercise: "深蹲", Reps: 5}); !errors.Is(err, biz.ErrPlanInvalid) || got != nil {
+		t.Fatalf("toWorkoutLogDO(invalid plan id) = %+v, %v, want ErrPlanInvalid", got, err)
 	}
 }
 
@@ -499,6 +509,49 @@ func TestCreateWorkoutLogPassthrough(t *testing.T) {
 		t.Fatal("CreateWorkoutLog() did not set LoggedAt for an omitted timestamp")
 	}
 	if got.GetLog().GetId() == "" || got.GetLog().GetPlanId() != planID.String() || got.GetLog().GetRpe() != 7 {
+		t.Fatalf("CreateWorkoutLog() = %+v", got)
+	}
+}
+
+func TestCreateWorkoutLogRejectsMalformedPlanID(t *testing.T) {
+	svc := newTestService(func(d *testDeps) {
+		d.workouts.create = func(context.Context, *biz.WorkoutLog) (*biz.WorkoutLog, error) {
+			t.Fatal("CreateWorkoutLog() must not reach the repo with a malformed plan id")
+			return nil, nil
+		}
+	})
+	_, err := svc.CreateWorkoutLog(context.Background(), &v1.CreateWorkoutLogRequest{
+		Log: &v1.WorkoutLog{PlanId: "bad", Exercise: "卧推", Reps: 8},
+	})
+	if !errors.Is(err, biz.ErrPlanInvalid) {
+		t.Fatalf("CreateWorkoutLog(bad plan id) error = %v, want ErrPlanInvalid", err)
+	}
+}
+
+func TestCreateWorkoutLogWithoutPlanIDUsesActivePlan(t *testing.T) {
+	activeID := uuid.New()
+	var captured *biz.WorkoutLog
+	svc := newTestService(func(d *testDeps) {
+		d.plans.findActive = func(context.Context) (*biz.TrainingPlan, error) {
+			return &biz.TrainingPlan{ID: activeID, PlanSpec: biz.PlanSpec{Name: "当前计划"}}, nil
+		}
+		d.workouts.create = func(_ context.Context, log *biz.WorkoutLog) (*biz.WorkoutLog, error) {
+			captured = log
+			copy := *log
+			copy.ID = uuid.New()
+			return &copy, nil
+		}
+	})
+	got, err := svc.CreateWorkoutLog(context.Background(), &v1.CreateWorkoutLogRequest{
+		Log: &v1.WorkoutLog{Exercise: "深蹲", Reps: 10, Rpe: 7},
+	})
+	if err != nil {
+		t.Fatalf("CreateWorkoutLog() error = %v", err)
+	}
+	if captured == nil || captured.PlanID != activeID {
+		t.Fatalf("CreateWorkoutLog() plan = %v, want active plan %s", captured, activeID)
+	}
+	if got.GetLog().GetPlanId() != activeID.String() {
 		t.Fatalf("CreateWorkoutLog() = %+v", got)
 	}
 }

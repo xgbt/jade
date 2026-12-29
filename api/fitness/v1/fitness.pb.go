@@ -332,8 +332,9 @@ func (x *PlanExercise) GetNotes() string {
 }
 
 type WorkoutLog struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 所属训练计划；留空时由服务端挂到当前生效计划，非空但非法会被拒绝。
 	PlanId        string                 `protobuf:"bytes,2,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
 	Exercise      string                 `protobuf:"bytes,3,opt,name=exercise,proto3" json:"exercise,omitempty"`
 	WeightKg      float64                `protobuf:"fixed64,4,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
@@ -1426,11 +1427,11 @@ const file_fitness_v1_fitness_proto_rawDesc = "" +
 	"\x04sets\x18\x02 \x01(\x05R\x04sets\x12\x12\n" +
 	"\x04reps\x18\x03 \x01(\x05R\x04reps\x12\x1b\n" +
 	"\tweight_kg\x18\x04 \x01(\x01R\bweightKg\x12\x14\n" +
-	"\x05notes\x18\x05 \x01(\tR\x05notes\"\xdc\x01\n" +
+	"\x05notes\x18\x05 \x01(\tR\x05notes\"\xd7\x01\n" +
 	"\n" +
 	"WorkoutLog\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
-	"\aplan_id\x18\x02 \x01(\tB\x03\xe0A\x02R\x06planId\x12\x1f\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\aplan_id\x18\x02 \x01(\tR\x06planId\x12\x1f\n" +
 	"\bexercise\x18\x03 \x01(\tB\x03\xe0A\x02R\bexercise\x12\x1b\n" +
 	"\tweight_kg\x18\x04 \x01(\x01R\bweightKg\x12\x17\n" +
 	"\x04reps\x18\x05 \x01(\x05B\x03\xe0A\x02R\x04reps\x12\x10\n" +

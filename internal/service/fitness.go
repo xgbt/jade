@@ -63,7 +63,11 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 }
 
 func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.CreateWorkoutLogResponse, error) {
-	log, err := s.uc.CreateWorkoutLog(ctx, toWorkoutLogDO(req.GetLog()))
+	log, err := toWorkoutLogDO(req.GetLog())
+	if err != nil {
+		return nil, err
+	}
+	log, err = s.uc.CreateWorkoutLog(ctx, log)
 	if err != nil {
 		return nil, err
 	}
@@ -177,16 +181,24 @@ func toWorkoutLogDTO(in *biz.WorkoutLog) *v1.WorkoutLog {
 	}
 }
 
-func toWorkoutLogDO(in *v1.WorkoutLog) *biz.WorkoutLog {
+// toWorkoutLogDO 转换训练记录；plan_id 留空表示挂到当前生效计划，非空则必须是合法 UUID。
+func toWorkoutLogDO(in *v1.WorkoutLog) (*biz.WorkoutLog, error) {
 	if in == nil {
-		return nil
+		return nil, nil
 	}
-	planID, _ := uuid.Parse(in.GetPlanId())
+	var planID uuid.UUID
+	if raw := in.GetPlanId(); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			return nil, biz.ErrPlanInvalid
+		}
+		planID = parsed
+	}
 	return &biz.WorkoutLog{
 		PlanID:   planID,
 		Exercise: in.GetExercise(),
 		WeightKg: in.GetWeightKg(),
 		Reps:     int(in.GetReps()),
 		RPE:      in.GetRpe(),
-	}
+	}, nil
 }

@@ -163,8 +163,7 @@ func (uc *FitnessUsecase) CreateWorkoutLog(ctx context.Context, log *WorkoutLog)
 			return nil, err
 		}
 		log.PlanID = active.ID
-	}
-	if _, err := uc.opts.TrainingPlanRepo.FindPlanByID(ctx, log.PlanID); err != nil {
+	} else if _, err := uc.opts.TrainingPlanRepo.FindPlanByID(ctx, log.PlanID); err != nil {
 		return nil, err
 	}
 	if log.LoggedAt.IsZero() {

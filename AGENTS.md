@@ -59,7 +59,8 @@ configs/                  config.yaml。无真实密钥。
 internal/conf/            conf.proto 与生成代码（Server / Data / AI）
 internal/server/          HTTP/gRPC server、中间件、CORS、/healthz
 internal/service/         FitnessService / AIService：DTO ↔ DO，AIService 负责 SSE 流式适配
-internal/biz/             DO、Repo 接口、FitnessUsecase / AIUsecase、Eino Agent 与三路状态图
+internal/biz/             DO、Repo 接口、FitnessUsecase / AIUsecase、Agent 接口与领域校验
+internal/agent/           biz.Agent 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
 internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
 internal/data/ent/schema/ 四张核心表的 Ent schema
 internal/archtest/        用 AST 强制分层依赖边界的测试
@@ -86,25 +87,25 @@ openapi.yaml              make api 生成的 OpenAPI
 - 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
   `Err<Resource><Cause>` 变量。
 - Agent 边界是 `biz.Agent` 接口（`Chat(ctx, AgentChatInput, emit func(string) error)` 与
-  `GeneratePlan(ctx, AgentContext)`），由 `einoFitnessAgent` 实现；测试用 fake Agent 替换。
-  `AIUsecase` 依赖这个接口，Agent 的具体实现由 Wire 在 `cmd` 注入。
+  `GeneratePlan(ctx, AgentContext)`），实现位于 `internal/agent`：`einoFitnessAgent`（DeepSeek +
+  Eino ADK）与确定性 `mockAgent`，由 `NewFitnessAgent` 按 `conf.AI` 选择；测试用 fake Agent 替换。
+  `AIUsecase` 只依赖接口，具体实现由 `agent.ProviderSet` 经 Wire 在 `cmd` 注入。
 - gRPC/HTTP 服务与 usecase 一一对应：`FitnessService`（`/v1/fitness/*`）、`AIService`
   （`POST /v1/ai/plan/generate`、`/v1/ai/chat/*`）。
   `AIService.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧 `delta`），结束后发一条
   带 `done: true` 的最终 `message` 帧；用户消息与助手最终回复都持久化。
 
-### Eino 编排（`internal/biz/agent.go`、`agent_graph.go`、`agent_prompt.go`）
+### Eino 适配（`internal/agent/`）
 
-- **对话**：`compose.Graph` 三路状态图 `prepare → router → chitchat | personal_data | fitness_knowledge → finalize`。
-  路由 `classifyAgentRoute` 当前是关键词确定性实现，低置信度默认落到 `fitness_knowledge`。
-  三个分支目前复用同一个 `adk.ChatModelAgent` + `adk.Runner(EnableStreaming)`（占位实现，后续各自替换）；
+- **对话**：单个 `adk.ChatModelAgent` + `adk.Runner(EnableStreaming)` 直接流式输出，
   通过 `adk.WithSessionValues` 把 `Profile` / `Plan` / `Logs` 注入 System Prompt（见 `coachInstruction`）。
-  单次运行的中间态在 `agentRunState` 中，经 `compose.ProcessState` 读写，仅 Run 内有效、并发隔离。
+  三路意图路由与工具编排按 `ROADMAP.md` 留到 P2 接入 RAG 时再引入 `compose.Graph`，避免空分支。
 - **计划生成**：独立的 `planModel`（DeepSeek `response_format: json_object`），System Prompt 附带
   完整 JSON Schema，输出解析为 `PlanSpec`，再由 `AIUsecase` 校验（`validatePlanSpec`）。
   模型配置：`plan_model` 为空时复用 `chat_model`，默认 `deepseek-flash`。
-- 新增图节点/分支时保持“只在锁内复制状态、不在耗时推理期间持有状态锁”的模式，并补充
-  `agent_graph_test.go` 的并发与路由测试。
+- **mock**：无 API Key 或显式 `provider=mock` 时使用确定性本地模型：对话按档案/计划/日志拼接可流式的
+  中文建议，计划按 `DaysPerWeek` 生成固定动作模板，保证本地闭环可走通。
+- 测试见 `internal/agent/agent_test.go`（provider 选择、mock 流式与计划生成、消息构造、JSON Schema 边界）。
 
 ### 知识库（RAG）边界
 
@@ -139,7 +140,9 @@ openapi.yaml              make api 生成的 OpenAPI
 - `biz` imports `api/...` only for error reason enums (currently in `fitness.go`). Never `service`,
   never `data`. The repo interface declared here is the inversion seam.
 - `data` imports `biz` to implement the repo interface. Never `service`, never DTOs.
-- `cmd` is the only place that wires all layers via Wire.
+- `agent` imports `biz`（DO 与 `Agent` 接口）与 `conf`（模型配置），实现 `biz.Agent`。Never `service`、
+  `data` 或 `server`；模型 SDK 只允许出现在这里。
+- `cmd` 是唯一装配所有层的地方（Wire）。
 
 以上依赖边由 `internal/archtest/architecture_test.go` 用 `go test ./...` 强制检查；违反会在测试中失败，
 应修正设计而不是添加 import。
@@ -163,7 +166,15 @@ openapi.yaml              make api 生成的 OpenAPI
   `WorkoutLogRepo` / `ChatMessageRepo`）、领域校验与 Agent 编排。
 - 不放跨层转换函数；DTO ↔ DO 在 `service`，PO ↔ DO 在 `data`。
 - `RepoOptions` 聚合所有 repo 接口，并通过 `wire.Struct` 注入 `NewFitnessUsecase` 与 `NewAIUsecase`。
-- `ProviderSet` 注册 `RepoOptions`、`NewFitnessUsecase`、`NewAIUsecase` 与 `NewFitnessAgent`。
+- `ProviderSet` 注册 `RepoOptions`、`NewFitnessUsecase`、`NewAIUsecase`；`Agent` 实现由
+  `internal/agent` 的 `ProviderSet` 提供。
+- 用例规则测试在 `internal/biz/usecase_test.go`（内存 fake repo + fake Agent），覆盖核心闭环、
+  校验错误与上下文装配。
+
+**agent (Agent 接口实现)**（`internal/agent/`）
+
+- 只实现 `biz.Agent`，不做领域校验与持久化；`NewFitnessAgent` 按 `conf.AI` 解析 provider
+  （`auto` / `deepseek` / `mock`）。`prompt.go` 负责提示词、上下文格式化与消息构造。
 
 **data (DO ↔ PO)**（`internal/data/`）
 
