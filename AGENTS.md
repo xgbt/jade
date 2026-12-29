@@ -63,7 +63,6 @@ internal/biz/             DO、Repo 接口、FitnessUsecase / AIUsecase、Agent 
 internal/agent/           biz.Agent 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
 internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
 internal/data/ent/schema/ 四张核心表的 Ent schema
-internal/archtest/        用 AST 强制分层依赖边界的测试
 web/                      React + Vite + Tailwind 移动端；web/android 为 Capacitor 工程
 docs/kb-contract.md       Go 侧只读知识库（RAG）的数据契约
 ROADMAP.md                迭代路线与关键决策
@@ -136,16 +135,19 @@ openapi.yaml              make api 生成的 OpenAPI
 | biz     | DO   | DO                 | DTO, PO, storage client |
 | data    | PO   | DO ↔ PO            | DTO                     |
 
-- `service` imports `api/...` (DTO) and `biz` (DO). Never `data`.
-- `biz` imports `api/...` only for error reason enums (currently in `fitness.go`). Never `service`,
-  never `data`. The repo interface declared here is the inversion seam.
-- `data` imports `biz` to implement the repo interface. Never `service`, never DTOs.
-- `agent` imports `biz`（DO 与 `Agent` 接口）与 `conf`（模型配置），实现 `biz.Agent`。Never `service`、
-  `data` 或 `server`；模型 SDK 只允许出现在这里。
-- `cmd` 是唯一装配所有层的地方（Wire）。
+- 禁止 `service` import `internal/data`、`internal/server`、`internal/conf`、`internal/agent`，
+  或直接 import `github.com/cloudwego/eino`、`entgo.io/ent`。
+- 禁止 `biz` import `internal/service`、`internal/data`、`internal/server`、`internal/conf`、`internal/agent`，
+  或直接 import 模型 SDK、ORM、数据库驱动（`github.com/cloudwego/eino`、`entgo.io/ent`、
+  `github.com/go-sql-driver/mysql`、`modernc.org/sqlite`、`github.com/jackc/pgx`）。
+  `api/...` 不得用于错误 reason 枚举以外的用途。
+- 禁止 `data` import `internal/service`、`internal/server`、`internal/agent`、`api/` 下的 DTO，
+  或 `github.com/cloudwego/eino`。
+- 禁止 `agent` import `internal/service`、`internal/data`、`internal/server`。
+- 禁止在 `cmd` 之外装配跨层依赖。
 
-以上依赖边由 `internal/archtest/architecture_test.go` 用 `go test ./...` 强制检查；违反会在测试中失败，
-应修正设计而不是添加 import。
+以上为硬性禁止项，由代码评审与人工检查保证；不得以直接跨层 import 的方式绕过，
+跨层调用一律通过 `biz` 声明的 repo / Agent 接口倒置。
 
 ### Layer responsibilities
 
