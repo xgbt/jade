@@ -136,7 +136,7 @@ export default function App() {
       setPlans((current) => [
         generated,
         ...current.map((plan) =>
-          plan.status === 'active' ? { ...plan, status: 'archived' } : plan,
+          plan.status === 'active' ? { ...plan, status: 'archived' as const } : plan,
         ),
       ])
       setTab('plan')
