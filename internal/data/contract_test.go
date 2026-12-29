@@ -58,15 +58,16 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 		t.Fatalf("FindActivePlan(empty) error = %v, want ErrPlanNotFound", err)
 	}
 
-	planOneContent := biz.TrainingPlanContent{
+	planOneSpec := biz.PlanSpec{
+		Name:    "第一版",
 		Summary: "第一版",
-		Days: []biz.TrainingPlanDay{{
+		Days: []biz.PlanDay{{
 			Day: "周一", Focus: "下肢",
-			Exercises: []biz.TrainingPlanExercise{{Name: "哑铃深蹲", Sets: 3, Reps: 10, WeightKg: 12.5, Notes: "慢下"}},
+			Exercises: []biz.PlanExercise{{Name: "哑铃深蹲", Sets: 3, Reps: 10, WeightKg: 12.5, Notes: "慢下"}},
 		}},
 	}
 	firstPlan, err := plans.CreateActivePlan(ctx, &biz.TrainingPlan{
-		Name: "第一版", Status: biz.TrainingPlanStatusActive, Content: planOneContent,
+		PlanSpec: planOneSpec, Status: biz.TrainingPlanStatusActive,
 	})
 	if err != nil {
 		t.Fatalf("CreateActivePlan(first) error = %v", err)
@@ -74,12 +75,12 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 	if firstPlan.ID == uuid.Nil {
 		t.Fatal("CreateActivePlan(first) did not assign an id")
 	}
-	if got := firstPlan.Content.Days[0].Exercises[0]; got.Name != "哑铃深蹲" || got.WeightKg != 12.5 || got.Notes != "慢下" {
+	if got := firstPlan.Days[0].Exercises[0]; got.Name != "哑铃深蹲" || got.WeightKg != 12.5 || got.Notes != "慢下" {
 		t.Fatalf("CreateActivePlan(first) exercise = %+v, want JSON content round-tripped", got)
 	}
 
 	secondPlan, err := plans.CreateActivePlan(ctx, &biz.TrainingPlan{
-		Name: "第二版", Status: biz.TrainingPlanStatusActive, Content: planOneContent,
+		PlanSpec: biz.PlanSpec{Name: "第二版", Summary: planOneSpec.Summary, Days: planOneSpec.Days}, Status: biz.TrainingPlanStatusActive,
 	})
 	if err != nil {
 		t.Fatalf("CreateActivePlan(second) error = %v", err)
@@ -101,7 +102,7 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 		t.Fatalf("FindActivePlan() = %+v, %v; want %s", active, err, secondPlan.ID)
 	}
 	byID, err := plans.FindPlanByID(ctx, secondPlan.ID)
-	if err != nil || byID.Name != "第二版" || len(byID.Content.Days) != 1 {
+	if err != nil || byID.Name != "第二版" || len(byID.Days) != 1 {
 		t.Fatalf("FindPlanByID() = %+v, %v", byID, err)
 	}
 

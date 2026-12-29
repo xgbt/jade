@@ -264,6 +264,35 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/fitness.v1.WorkoutLog'
+        fitness.v1.PlanDay:
+            type: object
+            properties:
+                day:
+                    type: string
+                    description: 例如 "周一" 或 "Day 1"。
+                focus:
+                    type: string
+                exercises:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/fitness.v1.PlanExercise'
+        fitness.v1.PlanExercise:
+            type: object
+            properties:
+                name:
+                    type: string
+                sets:
+                    type: integer
+                    format: int32
+                reps:
+                    type: integer
+                    format: int32
+                weightKg:
+                    type: number
+                    description: 目标负重（千克）；0 表示自重或尚未指定负重。
+                    format: double
+                notes:
+                    type: string
         fitness.v1.SaveProfileResponse:
             type: object
             properties:
@@ -297,49 +326,15 @@ components:
                 status:
                     type: string
                     description: 取值：active 或 archived。
-                content:
-                    $ref: '#/components/schemas/fitness.v1.TrainingPlanContent'
-                createdAt:
-                    type: string
-                    format: date-time
-        fitness.v1.TrainingPlanContent:
-            type: object
-            properties:
                 summary:
                     type: string
                 days:
                     type: array
                     items:
-                        $ref: '#/components/schemas/fitness.v1.TrainingPlanDay'
-        fitness.v1.TrainingPlanDay:
-            type: object
-            properties:
-                day:
+                        $ref: '#/components/schemas/fitness.v1.PlanDay'
+                createdAt:
                     type: string
-                    description: 例如 "周一" 或 "Day 1"。
-                focus:
-                    type: string
-                exercises:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/fitness.v1.TrainingPlanExercise'
-        fitness.v1.TrainingPlanExercise:
-            type: object
-            properties:
-                name:
-                    type: string
-                sets:
-                    type: integer
-                    format: int32
-                reps:
-                    type: integer
-                    format: int32
-                weightKg:
-                    type: number
-                    description: 目标负重（千克）；0 表示自重或尚未指定负重。
-                    format: double
-                notes:
-                    type: string
+                    format: date-time
         fitness.v1.UserProfile:
             required:
                 - heightCm

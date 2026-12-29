@@ -23,19 +23,17 @@ func TestGenerateTrainingPlan(t *testing.T) {
 		d.workouts.list = func(context.Context, *uuid.UUID, int) ([]*biz.WorkoutLog, error) {
 			return nil, nil
 		}
-		d.agent.plan = func(_ context.Context, input biz.AgentContext) (*biz.GeneratedPlan, error) {
+		d.agent.plan = func(_ context.Context, input biz.AgentContext) (*biz.PlanSpec, error) {
 			if input.Profile == nil {
 				t.Fatal("GeneratePlan agent context has no profile")
 			}
-			return &biz.GeneratedPlan{
-				Name: "三练计划",
-				Content: biz.TrainingPlanContent{
-					Summary: "全身基础",
-					Days: []biz.TrainingPlanDay{{
-						Day: "周一", Focus: "全身",
-						Exercises: []biz.TrainingPlanExercise{{Name: "深蹲", Sets: 3, Reps: 10}},
-					}},
-				},
+			return &biz.PlanSpec{
+				Name:    "三练计划",
+				Summary: "全身基础",
+				Days: []biz.PlanDay{{
+					Day: "周一", Focus: "全身",
+					Exercises: []biz.PlanExercise{{Name: "深蹲", Sets: 3, Reps: 10}},
+				}},
 			}, nil
 		}
 		d.plans.createActive = func(_ context.Context, plan *biz.TrainingPlan) (*biz.TrainingPlan, error) {
@@ -59,7 +57,7 @@ func TestGenerateTrainingPlanWrapsAgentError(t *testing.T) {
 		d.profiles.find = func(context.Context) (*biz.UserProfile, error) {
 			return validProfile(uuid.New()), nil
 		}
-		d.agent.plan = func(context.Context, biz.AgentContext) (*biz.GeneratedPlan, error) {
+		d.agent.plan = func(context.Context, biz.AgentContext) (*biz.PlanSpec, error) {
 			return nil, errors.New("provider down")
 		}
 	})

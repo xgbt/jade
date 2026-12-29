@@ -106,23 +106,19 @@ message TrainingPlan {
   string name = 2;
   // 取值：active 或 archived。
   string status = 3;
-  TrainingPlanContent content = 4;
-  google.protobuf.Timestamp created_at = 5;
+  string summary = 4;
+  repeated PlanDay days = 5;
+  google.protobuf.Timestamp created_at = 6;
 }
 
-message TrainingPlanContent {
-  string summary = 1;
-  repeated TrainingPlanDay days = 2;
-}
-
-message TrainingPlanDay {
+message PlanDay {
   // 例如 "周一" 或 "Day 1"。
   string day = 1;
   string focus = 2;
-  repeated TrainingPlanExercise exercises = 3;
+  repeated PlanExercise exercises = 3;
 }
 
-message TrainingPlanExercise {
+message PlanExercise {
   string name = 1;
   int32 sets = 2;
   int32 reps = 3;

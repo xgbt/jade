@@ -40,7 +40,7 @@ export function LogView({
 }: LogViewProps) {
   const exercises = useMemo(() => {
     const unique = new Map<string, { weight: number; reps: number }>()
-    for (const day of activePlan?.content.days ?? []) {
+    for (const day of activePlan?.days ?? []) {
       for (const exercise of day.exercises) {
         if (!unique.has(exercise.name)) {
           unique.set(exercise.name, { weight: exercise.weight_kg, reps: exercise.reps })

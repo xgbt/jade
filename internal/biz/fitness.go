@@ -43,37 +43,33 @@ type UserProfile struct {
 	DaysPerWeek int
 }
 
+// PlanSpec 是计划规格（名称、摘要与结构化周计划），AI 生成草稿与持久化记录共用。
+type PlanSpec struct {
+	Name    string
+	Summary string
+	Days    []PlanDay
+}
+
+// TrainingPlan 是已持久化的计划记录，包含规格与记录元数据。
 type TrainingPlan struct {
+	PlanSpec
 	ID        uuid.UUID
-	Name      string
 	Status    string
-	Content   TrainingPlanContent
 	CreatedAt time.Time
 }
 
-// TrainingPlanContent 是持久化为 plan_json 的结构化周计划。
-type TrainingPlanContent struct {
-	Summary string
-	Days    []TrainingPlanDay
-}
-
-type TrainingPlanDay struct {
+type PlanDay struct {
 	Day       string
 	Focus     string
-	Exercises []TrainingPlanExercise
+	Exercises []PlanExercise
 }
 
-type TrainingPlanExercise struct {
+type PlanExercise struct {
 	Name     string
 	Sets     int
 	Reps     int
 	WeightKg float64
 	Notes    string
-}
-
-type GeneratedPlan struct {
-	Name    string
-	Content TrainingPlanContent
 }
 
 type WorkoutLog struct {

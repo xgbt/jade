@@ -80,8 +80,8 @@ export function PlanView({ plans, generating, onGenerate, onOpenLog }: PlanViewP
     )
   }
 
-  const selected = activePlan.content.days[selectedDay] ?? activePlan.content.days[0]
-  const exerciseCount = activePlan.content.days.reduce(
+  const selected = activePlan.days[selectedDay] ?? activePlan.days[0]
+  const exerciseCount = activePlan.days.reduce(
     (total, day) => total + day.exercises.length,
     0,
   )
@@ -116,13 +116,13 @@ export function PlanView({ plans, generating, onGenerate, onOpenLog }: PlanViewP
           <div>
             <p className="text-sm font-bold text-ink">计划摘要</p>
             <p className="mt-1 text-sm leading-6 text-jade-900/65">
-              {activePlan.content.summary || '已根据你的档案与训练记录生成。'}
+              {activePlan.summary || '已根据你的档案与训练记录生成。'}
             </p>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-jade-50 p-2.5 text-center">
           <div>
-            <div className="text-lg font-black text-jade-800">{activePlan.content.days.length}</div>
+            <div className="text-lg font-black text-jade-800">{activePlan.days.length}</div>
             <div className="text-[10px] font-semibold text-jade-800/50">训练日</div>
           </div>
           <div className="border-x border-jade-200/70">
@@ -137,7 +137,7 @@ export function PlanView({ plans, generating, onGenerate, onOpenLog }: PlanViewP
       </div>
 
       <div className="no-scrollbar -mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
-        {activePlan.content.days.map((day, index) => (
+        {activePlan.days.map((day, index) => (
           <button
             key={`${day.day}-${index}`}
             type="button"

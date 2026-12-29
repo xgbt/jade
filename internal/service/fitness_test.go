@@ -138,11 +138,11 @@ func (r *stubChatRepo) ListChatMessages(ctx context.Context, sessionID string, l
 }
 
 type stubAgent struct {
-	plan func(context.Context, biz.AgentContext) (*biz.GeneratedPlan, error)
+	plan func(context.Context, biz.AgentContext) (*biz.PlanSpec, error)
 	chat func(context.Context, biz.AgentChatInput, func(string) error) (string, error)
 }
 
-func (a *stubAgent) GeneratePlan(ctx context.Context, input biz.AgentContext) (*biz.GeneratedPlan, error) {
+func (a *stubAgent) GeneratePlan(ctx context.Context, input biz.AgentContext) (*biz.PlanSpec, error) {
 	if a.plan == nil {
 		return nil, errors.New("GeneratePlan not configured in service test")
 	}
@@ -247,20 +247,20 @@ func TestConvertTrainingPlan(t *testing.T) {
 	createdAt := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
 	id := uuid.New()
 	do := &biz.TrainingPlan{
-		ID:        id,
-		Name:      "三练计划",
-		Status:    biz.TrainingPlanStatusActive,
-		CreatedAt: createdAt,
-		Content: biz.TrainingPlanContent{
+		PlanSpec: biz.PlanSpec{
+			Name:    "三练计划",
 			Summary: "全身基础",
-			Days: []biz.TrainingPlanDay{{
+			Days: []biz.PlanDay{{
 				Day:   "周一",
 				Focus: "下肢",
-				Exercises: []biz.TrainingPlanExercise{{
+				Exercises: []biz.PlanExercise{{
 					Name: "深蹲", Sets: 4, Reps: 8, WeightKg: 60, Notes: "保持核心收紧",
 				}},
 			}},
 		},
+		ID:        id,
+		Status:    biz.TrainingPlanStatusActive,
+		CreatedAt: createdAt,
 	}
 	dto := toTrainingPlanDTO(do)
 	if dto.GetId() != id.String() || dto.GetName() != "三练计划" || dto.GetStatus() != "active" {
@@ -269,11 +269,11 @@ func TestConvertTrainingPlan(t *testing.T) {
 	if !dto.GetCreatedAt().AsTime().Equal(createdAt) {
 		t.Fatalf("CreatedAt = %v, want %v", dto.GetCreatedAt().AsTime(), createdAt)
 	}
-	day := dto.GetContent().GetDays()[0]
+	day := dto.GetDays()[0]
 	exercise := day.GetExercises()[0]
-	if day.GetDay() != "周一" || day.GetFocus() != "下肢" || exercise.GetName() != "深蹲" ||
+	if dto.GetSummary() != "全身基础" || day.GetDay() != "周一" || day.GetFocus() != "下肢" || exercise.GetName() != "深蹲" ||
 		exercise.GetSets() != 4 || exercise.GetReps() != 8 || exercise.GetWeightKg() != 60 || exercise.GetNotes() != "保持核心收紧" {
-		t.Fatalf("toTrainingPlanDTO() content = %+v", dto.GetContent())
+		t.Fatalf("toTrainingPlanDTO() = %+v", dto)
 	}
 }
 
@@ -370,7 +370,7 @@ func TestGetTrainingPlanValidatesID(t *testing.T) {
 	svc := newTestService(func(d *testDeps) {
 		d.plans.findByID = func(context.Context, uuid.UUID) (*biz.TrainingPlan, error) {
 			called = true
-			return &biz.TrainingPlan{Name: "计划"}, nil
+			return &biz.TrainingPlan{PlanSpec: biz.PlanSpec{Name: "计划"}}, nil
 		}
 	})
 	for _, raw := range []string{"", "not-a-uuid"} {
@@ -477,7 +477,7 @@ func TestCreateWorkoutLogPassthrough(t *testing.T) {
 			if id != planID {
 				t.Fatalf("FindPlanByID(%s), want %s", id, planID)
 			}
-			return &biz.TrainingPlan{ID: planID, Name: "计划"}, nil
+			return &biz.TrainingPlan{ID: planID, PlanSpec: biz.PlanSpec{Name: "计划"}}, nil
 		}
 		d.workouts.create = func(_ context.Context, log *biz.WorkoutLog) (*biz.WorkoutLog, error) {
 			captured = log
@@ -509,7 +509,7 @@ func TestListTrainingPlans(t *testing.T) {
 			if limit != 5 {
 				t.Fatalf("ListPlans() limit = %d, want 5", limit)
 			}
-			return []*biz.TrainingPlan{{Name: "计划A", Status: biz.TrainingPlanStatusActive}}, nil
+			return []*biz.TrainingPlan{{PlanSpec: biz.PlanSpec{Name: "计划A"}, Status: biz.TrainingPlanStatusActive}}, nil
 		}
 	})
 	plans, err := svc.ListTrainingPlans(context.Background(), &v1.ListTrainingPlansRequest{PageSize: 5})

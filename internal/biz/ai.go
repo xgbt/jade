@@ -47,7 +47,7 @@ func (uc *AIUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
 		return nil, err
 	}
 
-	generated, err := uc.agent.GeneratePlan(ctx, AgentContext{
+	spec, err := uc.agent.GeneratePlan(ctx, AgentContext{
 		Profile:    profile,
 		ActivePlan: activePlan,
 		RecentLogs: logs,
@@ -55,26 +55,34 @@ func (uc *AIUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
-	if err := validateGeneratedPlan(generated); err != nil {
+	if err := validatePlanSpec(spec); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
 
-	return uc.planRepo.CreateActivePlan(ctx, &TrainingPlan{
-		Name:    strings.TrimSpace(generated.Name),
-		Status:  TrainingPlanStatusActive,
-		Content: generated.Content,
-	})
+	return uc.planRepo.CreateActivePlan(ctx, toTrainingPlan(spec))
 }
 
-func validateGeneratedPlan(plan *GeneratedPlan) error {
-	if plan == nil || strings.TrimSpace(plan.Name) == "" {
+// toTrainingPlan 把通过校验的计划规格包装为生效计划记录。
+func toTrainingPlan(spec *PlanSpec) *TrainingPlan {
+	return &TrainingPlan{
+		PlanSpec: PlanSpec{
+			Name:    strings.TrimSpace(spec.Name),
+			Summary: spec.Summary,
+			Days:    spec.Days,
+		},
+		Status: TrainingPlanStatusActive,
+	}
+}
+
+func validatePlanSpec(spec *PlanSpec) error {
+	if spec == nil || strings.TrimSpace(spec.Name) == "" {
 		return ErrPlanInvalid
 	}
-	if len(plan.Content.Days) == 0 || len(plan.Content.Days) > 7 {
+	if len(spec.Days) == 0 || len(spec.Days) > 7 {
 		return fmt.Errorf("%w: 训练日数量需在 1-7 之间", ErrPlanInvalid)
 	}
-	for i := range plan.Content.Days {
-		day := &plan.Content.Days[i]
+	for i := range spec.Days {
+		day := &spec.Days[i]
 		if strings.TrimSpace(day.Day) == "" || strings.TrimSpace(day.Focus) == "" || len(day.Exercises) == 0 {
 			return fmt.Errorf("%w: 第 %d 个训练日信息不完整", ErrPlanInvalid, i+1)
 		}

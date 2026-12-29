@@ -136,29 +136,29 @@ func toTrainingPlanDTO(in *biz.TrainingPlan) *v1.TrainingPlan {
 		Id:        in.ID.String(),
 		Name:      in.Name,
 		Status:    in.Status,
-		Content:   toTrainingPlanContentDTO(in.Content),
+		Summary:   in.Summary,
+		Days:      lo.Map(in.Days, func(day biz.PlanDay, _ int) *v1.PlanDay { return toPlanDayDTO(day) }),
 		CreatedAt: timestamppb.New(in.CreatedAt),
 	}
 }
 
-func toTrainingPlanContentDTO(in biz.TrainingPlanContent) *v1.TrainingPlanContent {
-	return &v1.TrainingPlanContent{
-		Summary: in.Summary,
-		Days: lo.Map(in.Days, func(day biz.TrainingPlanDay, _ int) *v1.TrainingPlanDay {
-			return &v1.TrainingPlanDay{
-				Day:   day.Day,
-				Focus: day.Focus,
-				Exercises: lo.Map(day.Exercises, func(exercise biz.TrainingPlanExercise, _ int) *v1.TrainingPlanExercise {
-					return &v1.TrainingPlanExercise{
-						Name:     exercise.Name,
-						Sets:     int32(exercise.Sets),
-						Reps:     int32(exercise.Reps),
-						WeightKg: exercise.WeightKg,
-						Notes:    exercise.Notes,
-					}
-				}),
-			}
+func toPlanDayDTO(in biz.PlanDay) *v1.PlanDay {
+	return &v1.PlanDay{
+		Day:   in.Day,
+		Focus: in.Focus,
+		Exercises: lo.Map(in.Exercises, func(exercise biz.PlanExercise, _ int) *v1.PlanExercise {
+			return toPlanExerciseDTO(exercise)
 		}),
+	}
+}
+
+func toPlanExerciseDTO(in biz.PlanExercise) *v1.PlanExercise {
+	return &v1.PlanExercise{
+		Name:     in.Name,
+		Sets:     int32(in.Sets),
+		Reps:     int32(in.Reps),
+		WeightKg: in.WeightKg,
+		Notes:    in.Notes,
 	}
 }
 

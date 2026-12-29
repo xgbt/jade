@@ -14,7 +14,7 @@ export interface UserProfile {
   days_per_week: number
 }
 
-export interface TrainingPlanExercise {
+export interface PlanExercise {
   name: string
   sets: number
   reps: number
@@ -22,22 +22,18 @@ export interface TrainingPlanExercise {
   notes: string
 }
 
-export interface TrainingPlanDay {
+export interface PlanDay {
   day: string
   focus: string
-  exercises: TrainingPlanExercise[]
-}
-
-export interface TrainingPlanContent {
-  summary: string
-  days: TrainingPlanDay[]
+  exercises: PlanExercise[]
 }
 
 export interface TrainingPlan {
   id: string
   name: string
-  status: 'active' | 'archived' | string
-  content: TrainingPlanContent
+  status: 'active' | 'archived'
+  summary: string
+  days: PlanDay[]
   created_at?: JsonTime
 }
 

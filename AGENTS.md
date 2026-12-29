@@ -80,7 +80,7 @@ openapi.yaml              make api 生成的 OpenAPI
   身体档案、计划查询与训练记录的校验和读写；`AIUsecase`（`internal/biz/ai.go`）依赖 `Agent`，
   负责 AI 计划生成与 AI 教练对话。
 - `AIUsecase.GeneratePlan`：读取档案/当前计划/近期日志（日志 30 条）→ `Agent.GeneratePlan` →
-  `validateGeneratedPlan` → 保存为生效计划（旧计划归档）。
+  `validatePlanSpec` → 包装为 `TrainingPlan` 保存为生效计划（旧计划归档）。
 - `AIUsecase.Chat`：组装档案/计划/训练记录上下文，调用 `Agent.Chat`，
   并持久化用户消息与助手回复（历史消息 50 条）。
 - 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
@@ -101,7 +101,7 @@ openapi.yaml              make api 生成的 OpenAPI
   通过 `adk.WithSessionValues` 把 `Profile` / `Plan` / `Logs` 注入 System Prompt（见 `coachInstruction`）。
   单次运行的中间态在 `agentRunState` 中，经 `compose.ProcessState` 读写，仅 Run 内有效、并发隔离。
 - **计划生成**：独立的 `planModel`（DeepSeek `response_format: json_object`），System Prompt 附带
-  完整 JSON Schema，输出解析为 `GeneratedPlan`，再由 `AIUsecase` 校验（`validateGeneratedPlan`）。
+  完整 JSON Schema，输出解析为 `PlanSpec`，再由 `AIUsecase` 校验（`validatePlanSpec`）。
   模型配置：`plan_model` 为空时复用 `chat_model`，默认 `deepseek-flash`。
 - 新增图节点/分支时保持“只在锁内复制状态、不在耗时推理期间持有状态锁”的模式，并补充
   `agent_graph_test.go` 的并发与路由测试。

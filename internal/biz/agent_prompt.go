@@ -82,10 +82,10 @@ func formatPlanForPrompt(plan *TrainingPlan) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s（状态：%s）\n", plan.Name, plan.Status)
-	if plan.Content.Summary != "" {
-		fmt.Fprintf(&b, "摘要：%s\n", plan.Content.Summary)
+	if plan.Summary != "" {
+		fmt.Fprintf(&b, "摘要：%s\n", plan.Summary)
 	}
-	for _, day := range plan.Content.Days {
+	for _, day := range plan.Days {
 		fmt.Fprintf(&b, "- %s %s：", day.Day, day.Focus)
 		for i, exercise := range day.Exercises {
 			if i > 0 {

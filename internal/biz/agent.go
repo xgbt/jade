@@ -19,7 +19,7 @@ import (
 // Agent 封装 Eino 对话与计划生成的调用边界。
 type Agent interface {
 	Chat(context.Context, AgentChatInput, func(string) error) (string, error)
-	GeneratePlan(context.Context, AgentContext) (*GeneratedPlan, error)
+	GeneratePlan(context.Context, AgentContext) (*PlanSpec, error)
 }
 
 // AgentContext 是注入 Eino 提示词的领域上下文。
@@ -177,7 +177,7 @@ func (a *einoFitnessAgent) Chat(
 }
 
 // GeneratePlan 使用 Eino 结构化输出生成计划；mock 模式返回确定性计划以便本地开发。
-func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext) (*GeneratedPlan, error) {
+func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext) (*PlanSpec, error) {
 	response, err := a.planModel.Generate(ctx, []*schema.Message{
 		schema.SystemMessage(planSystemInstruction),
 		schema.UserMessage(formatPlanRequest(input)),
@@ -191,21 +191,19 @@ func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext)
 		return nil, fmt.Errorf("decode structured plan JSON: %w", err)
 	}
 
-	result := &GeneratedPlan{
-		Name: parsed.Name,
-		Content: TrainingPlanContent{
-			Summary: parsed.Summary,
-			Days:    make([]TrainingPlanDay, 0, len(parsed.Days)),
-		},
+	planSpec := &PlanSpec{
+		Name:    parsed.Name,
+		Summary: parsed.Summary,
+		Days:    make([]PlanDay, 0, len(parsed.Days)),
 	}
 	for _, day := range parsed.Days {
-		convertedDay := TrainingPlanDay{
+		convertedDay := PlanDay{
 			Day:       day.Day,
 			Focus:     day.Focus,
-			Exercises: make([]TrainingPlanExercise, 0, len(day.Exercises)),
+			Exercises: make([]PlanExercise, 0, len(day.Exercises)),
 		}
 		for _, exercise := range day.Exercises {
-			convertedDay.Exercises = append(convertedDay.Exercises, TrainingPlanExercise{
+			convertedDay.Exercises = append(convertedDay.Exercises, PlanExercise{
 				Name:     exercise.Name,
 				Sets:     exercise.Sets,
 				Reps:     exercise.Reps,
@@ -213,9 +211,9 @@ func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext)
 				Notes:    exercise.Notes,
 			})
 		}
-		result.Content.Days = append(result.Content.Days, convertedDay)
+		planSpec.Days = append(planSpec.Days, convertedDay)
 	}
-	return result, nil
+	return planSpec, nil
 }
 
 func stripJSONFence(raw string) string {
