@@ -15,7 +15,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// ProviderSet is data providers.
 var ProviderSet = wire.NewSet(
 	NewData,
 	NewUserProfileRepo,
@@ -24,12 +23,11 @@ var ProviderSet = wire.NewSet(
 	NewChatMessageRepo,
 )
 
-// Data holds the long-lived storage clients shared by repos.
+// Data 持有各仓储共享的长生命周期存储客户端。
 type Data struct {
 	db *ent.Client
 }
 
-// NewData opens the database client and returns it with a cleanup function.
 func NewData(c *conf.Data) (*Data, func(), error) {
 	dc := c.GetDatabase()
 
@@ -39,9 +37,8 @@ func NewData(c *conf.Data) (*Data, func(), error) {
 	)
 	switch dc.GetDriver() {
 	case "sqlite", "sqlite3":
-		// modernc.org/sqlite registers the driver name "sqlite", while ent's
-		// SQL dialect is named "sqlite3". Open database/sql explicitly and bind
-		// the dialect so local development needs no CGO or external database.
+		// modernc.org/sqlite 注册的驱动名是 "sqlite"，而 ent 的 SQL 方言名是 "sqlite3"。
+		// 这里显式打开 database/sql 并绑定方言，使本地开发无需 CGO 或外部数据库。
 		var sqlDB *stdSQL.DB
 		sqlDB, err = stdSQL.Open("sqlite", dc.GetSource())
 		if err == nil {
@@ -56,8 +53,7 @@ func NewData(c *conf.Data) (*Data, func(), error) {
 	if dc.GetDebug() {
 		db = db.Debug()
 	}
-	// Auto migration is a convenience for local development. In production,
-	// apply schema changes as a separate reviewed step instead.
+	// 自动迁移只用于方便本地开发；生产环境应把 schema 变更作为独立、经评审的步骤执行。
 	if dc.GetAutoMigrate() {
 		if err := db.Schema.Create(context.Background()); err != nil {
 			_ = db.Close()

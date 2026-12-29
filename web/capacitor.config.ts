@@ -6,8 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    // Local Android development talks to an HTTP Kratos server. Release builds
-    // must use HTTPS and remove cleartext traffic.
+    // 本地 Android 开发访问 HTTP 的 Kratos 服务；正式版必须改用 HTTPS 并移除明文流量。
     cleartext: true,
   },
 }

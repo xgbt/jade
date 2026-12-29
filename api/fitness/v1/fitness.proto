@@ -8,19 +8,17 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
 
-// FitnessService exposes the four-table MVP loop: profile -> plan -> workouts
-// -> AI review. It is intentionally single-profile until authentication is
-// added.
+// FitnessService 暴露四表 MVP 闭环：身体档案 -> 训练计划 -> 训练记录 -> AI 复盘。
+// 在加入鉴权之前，它有意保持单档案设计。
 service FitnessService {
-  // GetProfile returns the current profile. Returns NOT_FOUND before
-  // onboarding.
+  // GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
   rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/profile"
     };
   }
 
-  // SaveProfile creates the profile on first use and updates it afterwards.
+  // SaveProfile 首次使用时创建身体档案，之后执行更新。
   rpc SaveProfile(SaveProfileRequest) returns (SaveProfileResponse) {
     option (google.api.http) = {
       put: "/v1/fitness/profile"
@@ -28,9 +26,8 @@ service FitnessService {
     };
   }
 
-  // GenerateTrainingPlan asks Eino for a structured plan based on the current
-  // profile and recent workout logs, archives the previous active plan, and
-  // stores the new plan as active.
+  // GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+  // 将之前的生效计划归档，并把新计划保存为生效状态。
   rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (GenerateTrainingPlanResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/plans/generate"
@@ -38,21 +35,21 @@ service FitnessService {
     };
   }
 
-  // ListTrainingPlans returns plans newest first.
+  // ListTrainingPlans 按从新到旧的顺序返回训练计划。
   rpc ListTrainingPlans(ListTrainingPlansRequest) returns (ListTrainingPlansResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/plans"
     };
   }
 
-  // GetTrainingPlan returns a plan by id.
+  // GetTrainingPlan 按 ID 返回训练计划。
   rpc GetTrainingPlan(GetTrainingPlanRequest) returns (GetTrainingPlanResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/plans/{id}"
     };
   }
 
-  // CreateWorkoutLog records one exercise set for a training plan.
+  // CreateWorkoutLog 为某个训练计划记录一组训练。
   rpc CreateWorkoutLog(CreateWorkoutLogRequest) returns (CreateWorkoutLogResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/workouts"
@@ -60,31 +57,29 @@ service FitnessService {
     };
   }
 
-  // ListWorkoutLogs returns workout logs newest first. An optional plan_id
-  // narrows the result to one plan.
+  // ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
   rpc ListWorkoutLogs(ListWorkoutLogsRequest) returns (ListWorkoutLogsResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/workouts"
     };
   }
 
-  // DeleteWorkoutLog removes an incorrect workout record.
+  // DeleteWorkoutLog 删除一条录入错误的训练记录。
   rpc DeleteWorkoutLog(DeleteWorkoutLogRequest) returns (DeleteWorkoutLogResponse) {
     option (google.api.http) = {
       delete: "/v1/fitness/workouts/{id}"
     };
   }
 
-  // ListChatMessages returns persisted conversation history in chronological
-  // order.
+  // ListChatMessages 按时间顺序返回持久化的对话历史。
   rpc ListChatMessages(ListChatMessagesRequest) returns (ListChatMessagesResponse) {
     option (google.api.http) = {
       get: "/v1/fitness/chat/messages"
     };
   }
 
-  // SendChatMessage persists the user message, runs the profile-aware Eino
-  // agent, streams assistant deltas over SSE, and persists the final reply.
+  // SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+  // 通过 SSE 流式输出助手增量内容，并持久化最终回复。
   rpc SendChatMessage(SendChatMessageRequest) returns (stream SendChatMessageResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/chat/stream"
@@ -94,7 +89,7 @@ service FitnessService {
 }
 
 message UserProfile {
-  // Server-assigned identifier. It is retained for a future user/auth binding.
+  // 服务端分配的标识，保留用于未来的用户/鉴权绑定。
   string id = 1;
   double height_cm = 2 [(google.api.field_behavior) = REQUIRED];
   double weight_kg = 3 [(google.api.field_behavior) = REQUIRED];
@@ -106,7 +101,7 @@ message UserProfile {
 message TrainingPlan {
   string id = 1;
   string name = 2;
-  // active or archived.
+  // 取值：active 或 archived。
   string status = 3;
   TrainingPlanContent content = 4;
   google.protobuf.Timestamp created_at = 5;
@@ -118,7 +113,7 @@ message TrainingPlanContent {
 }
 
 message TrainingPlanDay {
-  // e.g. "周一" or "Day 1".
+  // 例如 "周一" 或 "Day 1"。
   string day = 1;
   string focus = 2;
   repeated TrainingPlanExercise exercises = 3;
@@ -128,7 +123,7 @@ message TrainingPlanExercise {
   string name = 1;
   int32 sets = 2;
   int32 reps = 3;
-  // Target load in kilograms. Zero means bodyweight or not prescribed yet.
+  // 目标负重（千克）；0 表示自重或尚未指定负重。
   double weight_kg = 4;
   string notes = 5;
 }
@@ -146,7 +141,7 @@ message WorkoutLog {
 message ChatMessage {
   string id = 1;
   string session_id = 2;
-  // user or assistant.
+  // 取值：user 或 assistant。
   string role = 3;
   string content = 4;
   google.protobuf.Timestamp created_at = 5;

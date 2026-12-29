@@ -33,7 +33,7 @@ async function readError(response: Response): Promise<ApiError> {
   try {
     payload = (await response.json()) as ApiErrorPayload
   } catch {
-    // The server may return an empty body or a non-JSON proxy error.
+    // 服务端可能返回空响应体，或返回非 JSON 的代理错误。
   }
   return new ApiError(
     response.status,
@@ -209,8 +209,8 @@ export async function streamChatMessage(
     reader.releaseLock()
   }
 
-  // A stream that ends without the final { done: true } frame was cut off.
-  // Callers must treat the partial reply as failed and resync with history.
+  // 流在没有收到最终 { done: true } 帧的情况下结束，说明连接被中断；
+  // 调用方必须把不完整的回复视为失败，并重新拉取历史记录。
   if (!sawDone) {
     throw new ApiError(502, '连接中断，回复未完成，请重试')
   }

@@ -20,13 +20,12 @@ import (
 	"github.com/samber/lo"
 )
 
-// --- User profile ---
+// --- 身体档案 ---
 
 type userProfileRepo struct {
 	data *Data
 }
 
-// NewUserProfileRepo creates a UserProfileRepo.
 func NewUserProfileRepo(data *Data) biz.UserProfileRepo {
 	return &userProfileRepo{data: data}
 }
@@ -95,13 +94,12 @@ func (r *userProfileRepo) SaveProfile(ctx context.Context, profile *biz.UserProf
 	return toBizUserProfile(po), nil
 }
 
-// --- Training plans ---
+// --- 训练计划 ---
 
 type trainingPlanRepo struct {
 	data *Data
 }
 
-// NewTrainingPlanRepo creates a TrainingPlanRepo.
 func NewTrainingPlanRepo(data *Data) biz.TrainingPlanRepo {
 	return &trainingPlanRepo{data: data}
 }
@@ -265,13 +263,12 @@ func (r *trainingPlanRepo) ListPlans(ctx context.Context, limit int) ([]*biz.Tra
 	})
 }
 
-// --- Workout logs ---
+// --- 训练记录 ---
 
 type workoutLogRepo struct {
 	data *Data
 }
 
-// NewWorkoutLogRepo creates a WorkoutLogRepo.
 func NewWorkoutLogRepo(data *Data) biz.WorkoutLogRepo {
 	return &workoutLogRepo{data: data}
 }
@@ -341,13 +338,12 @@ func (r *workoutLogRepo) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
-// --- Chat messages ---
+// --- 对话消息 ---
 
 type chatMessageRepo struct {
 	data *Data
 }
 
-// NewChatMessageRepo creates a ChatMessageRepo.
 func NewChatMessageRepo(data *Data) biz.ChatMessageRepo {
 	return &chatMessageRepo{data: data}
 }
@@ -389,8 +385,8 @@ func (r *chatMessageRepo) ListChatMessages(ctx context.Context, sessionID string
 	if err != nil {
 		return nil, err
 	}
-	// Query newest first for the limit, then restore chronological order for
-	// prompt injection and display.
+	// 先按从新到旧查询以截取最近 N 条，再恢复时间正序，
+	// 供提示词注入与前端展示使用。
 	slices.Reverse(pos)
 	return lo.Map(pos, func(po *ent.ChatMessage, _ int) *biz.ChatMessage {
 		return toBizChatMessage(po)

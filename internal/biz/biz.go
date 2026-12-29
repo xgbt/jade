@@ -2,8 +2,7 @@ package biz
 
 import "github.com/google/wire"
 
-// RepoOptions aggregates the repository interfaces declared by biz and
-// implemented by data. Wire populates every field by type.
+// RepoOptions 聚合各仓储接口。
 type RepoOptions struct {
 	UserProfileRepo  UserProfileRepo
 	TrainingPlanRepo TrainingPlanRepo
@@ -11,7 +10,6 @@ type RepoOptions struct {
 	ChatMessageRepo  ChatMessageRepo
 }
 
-// ProviderSet is biz providers.
 var ProviderSet = wire.NewSet(
 	wire.Struct(new(RepoOptions), "*"),
 	NewFitnessUsecase,

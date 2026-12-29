@@ -14,7 +14,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// NewHTTPServer creates the HTTP server.
 func NewHTTPServer(c *conf.Server, fitness *service.FitnessService) *http.Server {
 	var opts = []http.ServerOption{
 		http.Middleware(

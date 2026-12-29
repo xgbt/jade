@@ -134,6 +134,17 @@ Regenerate via `make api`, `make config`, or `make all`; never hand-edit
 - Error reasons: declared in `api/<domain>/<version>/error_reason.proto`,
   surfaced as `Err<Resource><Cause>` in `biz`.
 
+## 注释
+
+- 手写代码（Go、Proto、Web TS/TSX 等）中的注释与 doc comment 一律使用中文；
+  标识符、错误码、协议字段和日志字段保持英文。
+- 只给业务逻辑、非显然约束、降级/边界与 why 加注释。`ProviderSet`、Wire、通用构造函数、
+  简单 CRUD / 透传方法、自解释的类型与字段不加复述性注释。
+- `*.pb.go`、`*_grpc.pb.go`、`*_http.pb.go`、`wire_gen.go` 和
+  `internal/data/ent/` 下的生成文件不手改；修改 Proto 注释后通过 `make api` /
+  `make config` 重新生成，并与源文件一起提交。
+- 机器指令类注释（如 `//go:build`、`// eslint-disable-next-line`）与命令示例保持原样。
+
 ## Commits & security
 
 - Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore(deps):`,

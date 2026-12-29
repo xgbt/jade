@@ -14,9 +14,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// newSQLiteTestData opens a private in-memory SQLite database with the Ent
-// schema applied. It is the SQLite side of the driver-parameterized repo
-// contract suite (see contract_test.go).
+// newSQLiteTestData 打开已应用 Ent schema 的私有内存 SQLite 库，供仓储契约测试使用。
 func newSQLiteTestData(t *testing.T) *Data {
 	t.Helper()
 	data, _ := newSQLiteTestDataWithDB(t)

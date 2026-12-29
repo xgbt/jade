@@ -5,18 +5,15 @@ openapi: 3.0.3
 info:
     title: FitnessService API
     description: |-
-        FitnessService exposes the four-table MVP loop: profile -> plan -> workouts
-         -> AI review. It is intentionally single-profile until authentication is
-         added.
+        FitnessService 暴露四表 MVP 闭环：身体档案 -> 训练计划 -> 训练记录 -> AI 复盘。
+         在加入鉴权之前，它有意保持单档案设计。
     version: 0.0.1
 paths:
     /v1/fitness/chat/messages:
         get:
             tags:
                 - FitnessService
-            description: |-
-                ListChatMessages returns persisted conversation history in chronological
-                 order.
+            description: ListChatMessages 按时间顺序返回持久化的对话历史。
             operationId: FitnessService_ListChatMessages
             parameters:
                 - name: sessionId
@@ -40,8 +37,8 @@ paths:
             tags:
                 - FitnessService
             description: |-
-                SendChatMessage persists the user message, runs the profile-aware Eino
-                 agent, streams assistant deltas over SSE, and persists the final reply.
+                SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+                 通过 SSE 流式输出助手增量内容，并持久化最终回复。
             operationId: FitnessService_SendChatMessage
             requestBody:
                 content:
@@ -60,7 +57,7 @@ paths:
         get:
             tags:
                 - FitnessService
-            description: ListTrainingPlans returns plans newest first.
+            description: ListTrainingPlans 按从新到旧的顺序返回训练计划。
             operationId: FitnessService_ListTrainingPlans
             parameters:
                 - name: pageSize
@@ -80,9 +77,8 @@ paths:
             tags:
                 - FitnessService
             description: |-
-                GenerateTrainingPlan asks Eino for a structured plan based on the current
-                 profile and recent workout logs, archives the previous active plan, and
-                 stores the new plan as active.
+                GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+                 将之前的生效计划归档，并把新计划保存为生效状态。
             operationId: FitnessService_GenerateTrainingPlan
             requestBody:
                 content:
@@ -101,7 +97,7 @@ paths:
         get:
             tags:
                 - FitnessService
-            description: GetTrainingPlan returns a plan by id.
+            description: GetTrainingPlan 按 ID 返回训练计划。
             operationId: FitnessService_GetTrainingPlan
             parameters:
                 - name: id
@@ -120,9 +116,7 @@ paths:
         get:
             tags:
                 - FitnessService
-            description: |-
-                GetProfile returns the current profile. Returns NOT_FOUND before
-                 onboarding.
+            description: GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
             operationId: FitnessService_GetProfile
             responses:
                 "200":
@@ -134,7 +128,7 @@ paths:
         put:
             tags:
                 - FitnessService
-            description: SaveProfile creates the profile on first use and updates it afterwards.
+            description: SaveProfile 首次使用时创建身体档案，之后执行更新。
             operationId: FitnessService_SaveProfile
             requestBody:
                 content:
@@ -153,9 +147,7 @@ paths:
         get:
             tags:
                 - FitnessService
-            description: |-
-                ListWorkoutLogs returns workout logs newest first. An optional plan_id
-                 narrows the result to one plan.
+            description: ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
             operationId: FitnessService_ListWorkoutLogs
             parameters:
                 - name: pageSize
@@ -177,7 +169,7 @@ paths:
         post:
             tags:
                 - FitnessService
-            description: CreateWorkoutLog records one exercise set for a training plan.
+            description: CreateWorkoutLog 为某个训练计划记录一组训练。
             operationId: FitnessService_CreateWorkoutLog
             requestBody:
                 content:
@@ -196,7 +188,7 @@ paths:
         delete:
             tags:
                 - FitnessService
-            description: DeleteWorkoutLog removes an incorrect workout record.
+            description: DeleteWorkoutLog 删除一条录入错误的训练记录。
             operationId: FitnessService_DeleteWorkoutLog
             parameters:
                 - name: id
@@ -222,7 +214,7 @@ components:
                     type: string
                 role:
                     type: string
-                    description: user or assistant.
+                    description: 取值：user 或 assistant。
                 content:
                     type: string
                 createdAt:
@@ -307,7 +299,7 @@ components:
                     type: string
                 status:
                     type: string
-                    description: active or archived.
+                    description: 取值：active 或 archived。
                 content:
                     $ref: '#/components/schemas/fitness.v1.TrainingPlanContent'
                 createdAt:
@@ -327,7 +319,7 @@ components:
             properties:
                 day:
                     type: string
-                    description: e.g. "周一" or "Day 1".
+                    description: 例如 "周一" 或 "Day 1"。
                 focus:
                     type: string
                 exercises:
@@ -347,7 +339,7 @@ components:
                     format: int32
                 weightKg:
                     type: number
-                    description: Target load in kilograms. Zero means bodyweight or not prescribed yet.
+                    description: 目标负重（千克）；0 表示自重或尚未指定负重。
                     format: double
                 notes:
                     type: string
@@ -362,7 +354,7 @@ components:
             properties:
                 id:
                     type: string
-                    description: Server-assigned identifier. It is retained for a future user/auth binding.
+                    description: 服务端分配的标识，保留用于未来的用户/鉴权绑定。
                 heightCm:
                     type: number
                     format: double

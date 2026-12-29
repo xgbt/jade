@@ -35,35 +35,30 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// FitnessService exposes the four-table MVP loop: profile -> plan -> workouts
-// -> AI review. It is intentionally single-profile until authentication is
-// added.
+// FitnessService 暴露四表 MVP 闭环：身体档案 -> 训练计划 -> 训练记录 -> AI 复盘。
+// 在加入鉴权之前，它有意保持单档案设计。
 type FitnessServiceClient interface {
-	// GetProfile returns the current profile. Returns NOT_FOUND before
-	// onboarding.
+	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
-	// SaveProfile creates the profile on first use and updates it afterwards.
+	// SaveProfile 首次使用时创建身体档案，之后执行更新。
 	SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...grpc.CallOption) (*SaveProfileResponse, error)
-	// GenerateTrainingPlan asks Eino for a structured plan based on the current
-	// profile and recent workout logs, archives the previous active plan, and
-	// stores the new plan as active.
+	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
 	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error)
-	// ListTrainingPlans returns plans newest first.
+	// ListTrainingPlans 按从新到旧的顺序返回训练计划。
 	ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*ListTrainingPlansResponse, error)
-	// GetTrainingPlan returns a plan by id.
+	// GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*GetTrainingPlanResponse, error)
-	// CreateWorkoutLog records one exercise set for a training plan.
+	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error)
-	// ListWorkoutLogs returns workout logs newest first. An optional plan_id
-	// narrows the result to one plan.
+	// ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
 	ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...grpc.CallOption) (*ListWorkoutLogsResponse, error)
-	// DeleteWorkoutLog removes an incorrect workout record.
+	// DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...grpc.CallOption) (*DeleteWorkoutLogResponse, error)
-	// ListChatMessages returns persisted conversation history in chronological
-	// order.
+	// ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error)
-	// SendChatMessage persists the user message, runs the profile-aware Eino
-	// agent, streams assistant deltas over SSE, and persists the final reply.
+	// SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 	SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error)
 }
 
@@ -188,35 +183,30 @@ type FitnessService_SendChatMessageClient = grpc.ServerStreamingClient[SendChatM
 // All implementations must embed UnimplementedFitnessServiceServer
 // for forward compatibility.
 //
-// FitnessService exposes the four-table MVP loop: profile -> plan -> workouts
-// -> AI review. It is intentionally single-profile until authentication is
-// added.
+// FitnessService 暴露四表 MVP 闭环：身体档案 -> 训练计划 -> 训练记录 -> AI 复盘。
+// 在加入鉴权之前，它有意保持单档案设计。
 type FitnessServiceServer interface {
-	// GetProfile returns the current profile. Returns NOT_FOUND before
-	// onboarding.
+	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
-	// SaveProfile creates the profile on first use and updates it afterwards.
+	// SaveProfile 首次使用时创建身体档案，之后执行更新。
 	SaveProfile(context.Context, *SaveProfileRequest) (*SaveProfileResponse, error)
-	// GenerateTrainingPlan asks Eino for a structured plan based on the current
-	// profile and recent workout logs, archives the previous active plan, and
-	// stores the new plan as active.
+	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
 	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
-	// ListTrainingPlans returns plans newest first.
+	// ListTrainingPlans 按从新到旧的顺序返回训练计划。
 	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error)
-	// GetTrainingPlan returns a plan by id.
+	// GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
-	// CreateWorkoutLog records one exercise set for a training plan.
+	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
-	// ListWorkoutLogs returns workout logs newest first. An optional plan_id
-	// narrows the result to one plan.
+	// ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
 	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*ListWorkoutLogsResponse, error)
-	// DeleteWorkoutLog removes an incorrect workout record.
+	// DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
-	// ListChatMessages returns persisted conversation history in chronological
-	// order.
+	// ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
-	// SendChatMessage persists the user message, runs the profile-aware Eino
-	// agent, streams assistant deltas over SSE, and persists the final reply.
+	// SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 	SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error
 	mustEmbedUnimplementedFitnessServiceServer()
 }

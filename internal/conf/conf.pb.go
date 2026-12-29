@@ -188,16 +188,16 @@ func (x *Data) GetRedis() *Data_Redis {
 
 type AI struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// auto selects DeepSeek when api_key is non-empty, otherwise the deterministic
-	// local demo model. Supported values: auto, deepseek, mock.
+	// auto 在 api_key 非空时选择 DeepSeek，否则使用确定性的本地演示模型。
+	// 支持取值：auto、deepseek、mock。
 	Provider string `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
-	// DeepSeek API base URL. Empty uses https://api.deepseek.com.
+	// DeepSeek API 基础地址；为空时使用 https://api.deepseek.com。
 	BaseUrl string `protobuf:"bytes,2,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
-	// Read from the environment; never commit a real key.
+	// 从环境变量读取；不要把真实密钥提交到版本库。
 	ApiKey string `protobuf:"bytes,3,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
-	// Empty uses deepseek-flash.
+	// 为空时使用 deepseek-flash。
 	ChatModel string `protobuf:"bytes,4,opt,name=chat_model,json=chatModel,proto3" json:"chat_model,omitempty"`
-	// Empty reuses chat_model.
+	// 为空时复用 chat_model。
 	PlanModel     string               `protobuf:"bytes,5,opt,name=plan_model,json=planModel,proto3" json:"plan_model,omitempty"`
 	Timeout       *durationpb.Duration `protobuf:"bytes,6,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	Temperature   float32              `protobuf:"fixed32,7,opt,name=temperature,proto3" json:"temperature,omitempty"`
@@ -406,14 +406,13 @@ func (x *Server_GRPC) GetTimeout() *durationpb.Duration {
 
 type Data_Database struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Driver name registered with database/sql, e.g. "mysql".
+	// 注册到 database/sql 的驱动名，例如 "mysql"。
 	Driver string `protobuf:"bytes,1,opt,name=driver,proto3" json:"driver,omitempty"`
-	// Driver-specific DSN. Keep credentials out of version control.
+	// 驱动对应的 DSN；不要把凭证提交到版本库。
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
-	// Log every generated statement. Development only.
+	// 打印每条生成的 SQL；仅用于开发。
 	Debug bool `protobuf:"varint,3,opt,name=debug,proto3" json:"debug,omitempty"`
-	// Create or update tables from the ent schema on startup. Leave false in
-	// production and apply migrations as a separate, reviewed step.
+	// 启动时按 ent schema 创建或更新表；生产环境保持 false，把迁移作为独立且经评审的步骤执行。
 	AutoMigrate   bool `protobuf:"varint,4,opt,name=auto_migrate,json=autoMigrate,proto3" json:"auto_migrate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

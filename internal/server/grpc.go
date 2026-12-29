@@ -9,7 +9,6 @@ import (
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
-// NewGRPCServer creates the gRPC server.
 func NewGRPCServer(c *conf.Server, fitness *service.FitnessService) *grpc.Server {
 	var opts = []grpc.ServerOption{
 		grpc.Middleware(

@@ -25,7 +25,7 @@ const (
 
 type UserProfile struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Server-assigned identifier. It is retained for a future user/auth binding.
+	// 服务端分配的标识，保留用于未来的用户/鉴权绑定。
 	Id            string  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	HeightCm      float64 `protobuf:"fixed64,2,opt,name=height_cm,json=heightCm,proto3" json:"height_cm,omitempty"`
 	WeightKg      float64 `protobuf:"fixed64,3,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
@@ -112,7 +112,7 @@ type TrainingPlan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// active or archived.
+	// 取值：active 或 archived。
 	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
 	Content       *TrainingPlanContent   `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -239,7 +239,7 @@ func (x *TrainingPlanContent) GetDays() []*TrainingPlanDay {
 
 type TrainingPlanDay struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// e.g. "周一" or "Day 1".
+	// 例如 "周一" 或 "Day 1"。
 	Day           string                  `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
 	Focus         string                  `protobuf:"bytes,2,opt,name=focus,proto3" json:"focus,omitempty"`
 	Exercises     []*TrainingPlanExercise `protobuf:"bytes,3,rep,name=exercises,proto3" json:"exercises,omitempty"`
@@ -303,7 +303,7 @@ type TrainingPlanExercise struct {
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Sets  int32                  `protobuf:"varint,2,opt,name=sets,proto3" json:"sets,omitempty"`
 	Reps  int32                  `protobuf:"varint,3,opt,name=reps,proto3" json:"reps,omitempty"`
-	// Target load in kilograms. Zero means bodyweight or not prescribed yet.
+	// 目标负重（千克）；0 表示自重或尚未指定负重。
 	WeightKg      float64 `protobuf:"fixed64,4,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
 	Notes         string  `protobuf:"bytes,5,opt,name=notes,proto3" json:"notes,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -471,7 +471,7 @@ type ChatMessage struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	SessionId string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// user or assistant.
+	// 取值：user 或 assistant。
 	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	Content       string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`

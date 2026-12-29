@@ -18,14 +18,12 @@ const (
 	maxChatInputLength = 4000
 )
 
-// FitnessUsecase coordinates profile, plans, workouts, chat persistence and
-// Eino Agent calls.
+// FitnessUsecase 编排身体档案、训练计划、训练记录、对话持久化以及 Eino Agent 调用。
 type FitnessUsecase struct {
 	opts  *RepoOptions
 	agent Agent
 }
 
-// NewFitnessUsecase creates the core fitness usecase.
 func NewFitnessUsecase(opts *RepoOptions, agent Agent) *FitnessUsecase {
 	return &FitnessUsecase{
 		opts:  opts,
@@ -33,12 +31,10 @@ func NewFitnessUsecase(opts *RepoOptions, agent Agent) *FitnessUsecase {
 	}
 }
 
-// GetProfile returns the current profile.
 func (uc *FitnessUsecase) GetProfile(ctx context.Context) (*UserProfile, error) {
 	return uc.opts.UserProfileRepo.FindProfile(ctx)
 }
 
-// SaveProfile creates or updates the current profile.
 func (uc *FitnessUsecase) SaveProfile(ctx context.Context, profile *UserProfile) (*UserProfile, error) {
 	if err := validateProfile(profile); err != nil {
 		return nil, err
@@ -46,7 +42,7 @@ func (uc *FitnessUsecase) SaveProfile(ctx context.Context, profile *UserProfile)
 	return uc.opts.UserProfileRepo.SaveProfile(ctx, profile)
 }
 
-// GeneratePlan generates and activates a new training plan using Eino.
+// GeneratePlan 生成并激活新计划，旧计划自动归档。
 func (uc *FitnessUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
 	profile, err := uc.opts.UserProfileRepo.FindProfile(ctx)
 	if err != nil {
@@ -80,7 +76,6 @@ func (uc *FitnessUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, erro
 	})
 }
 
-// ListPlans lists plans newest first.
 func (uc *FitnessUsecase) ListPlans(ctx context.Context, limit int) ([]*TrainingPlan, error) {
 	if limit <= 0 || limit > 100 {
 		limit = defaultPlanLimit
@@ -88,7 +83,6 @@ func (uc *FitnessUsecase) ListPlans(ctx context.Context, limit int) ([]*Training
 	return uc.opts.TrainingPlanRepo.ListPlans(ctx, limit)
 }
 
-// GetPlan returns a plan by id.
 func (uc *FitnessUsecase) GetPlan(ctx context.Context, id uuid.UUID) (*TrainingPlan, error) {
 	if id == uuid.Nil {
 		return nil, ErrPlanInvalid
@@ -96,7 +90,7 @@ func (uc *FitnessUsecase) GetPlan(ctx context.Context, id uuid.UUID) (*TrainingP
 	return uc.opts.TrainingPlanRepo.FindPlanByID(ctx, id)
 }
 
-// CreateWorkoutLog validates and stores one exercise entry.
+// CreateWorkoutLog 校验并保存训练记录；未指定 plan_id 时挂到当前生效计划。
 func (uc *FitnessUsecase) CreateWorkoutLog(ctx context.Context, log *WorkoutLog) (*WorkoutLog, error) {
 	if err := validateWorkoutLog(log); err != nil {
 		return nil, err
@@ -117,7 +111,6 @@ func (uc *FitnessUsecase) CreateWorkoutLog(ctx context.Context, log *WorkoutLog)
 	return uc.opts.WorkoutLogRepo.CreateWorkoutLog(ctx, log)
 }
 
-// ListWorkoutLogs lists recent workouts, optionally filtered by plan.
 func (uc *FitnessUsecase) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID, limit int) ([]*WorkoutLog, error) {
 	if limit <= 0 || limit > 200 {
 		limit = defaultLogLimit
@@ -128,7 +121,6 @@ func (uc *FitnessUsecase) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID
 	return uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, planID, limit)
 }
 
-// DeleteWorkoutLog removes an incorrect workout entry.
 func (uc *FitnessUsecase) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) error {
 	if id == uuid.Nil {
 		return ErrWorkoutInvalid
@@ -136,7 +128,6 @@ func (uc *FitnessUsecase) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) er
 	return uc.opts.WorkoutLogRepo.DeleteWorkoutLog(ctx, id)
 }
 
-// ListChatMessages lists persisted messages in chronological order.
 func (uc *FitnessUsecase) ListChatMessages(ctx context.Context, sessionID string, limit int) ([]*ChatMessage, error) {
 	sessionID = normalizeSessionID(sessionID)
 	if limit <= 0 || limit > 200 {
@@ -145,8 +136,8 @@ func (uc *FitnessUsecase) ListChatMessages(ctx context.Context, sessionID string
 	return uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, limit)
 }
 
-// Chat persists the user turn, injects profile/plan/log context into the Eino
-// Agent, streams deltas, and persists the final assistant reply.
+// Chat 持久化用户消息，把档案/计划/训练记录上下文注入 Eino Agent，
+// 流式返回增量内容，并持久化最终的助手回复。
 func (uc *FitnessUsecase) Chat(
 	ctx context.Context,
 	sessionID string,

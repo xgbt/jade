@@ -109,9 +109,8 @@ type generatedPlanJSON struct {
 	} `json:"days"`
 }
 
-// NewFitnessAgent creates the Eino-backed coaching Agent. Provider=auto uses
-// DeepSeek when an API key is configured and otherwise runs a deterministic
-// local model so the complete product loop works without external credentials.
+// NewFitnessAgent 创建教练 Agent：Provider=auto 时，配置了 API Key 使用 DeepSeek，
+// 否则运行确定性本地模型，保证没有外部凭证也能走通完整闭环。
 func NewFitnessAgent(c *conf.AI) (Agent, error) {
 	if c == nil {
 		c = &conf.AI{}
@@ -210,7 +209,6 @@ func newDeepSeekModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, err
 	return deepseek.NewChatModel(context.Background(), cfg)
 }
 
-// Chat streams an Eino ADK run and returns the complete assistant text.
 func (a *einoFitnessAgent) Chat(
 	ctx context.Context,
 	input AgentChatInput,
@@ -291,8 +289,7 @@ func consumeMessageStream(
 	return text.String(), nil
 }
 
-// GeneratePlan uses Eino structured output when a real model is configured.
-// Mock mode builds a deterministic plan so local development stays runnable.
+// GeneratePlan 使用 Eino 结构化输出生成计划；mock 模式返回确定性计划以便本地开发。
 func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input AgentContext) (*GeneratedPlan, error) {
 	if a.mock {
 		return buildMockPlan(input), nil

@@ -28,14 +28,13 @@ message Server {
 
 message Data {
   message Database {
-    // Driver name registered with database/sql, e.g. "mysql".
+    // 注册到 database/sql 的驱动名，例如 "mysql"。
     string driver = 1;
-    // Driver-specific DSN. Keep credentials out of version control.
+    // 驱动对应的 DSN；不要把凭证提交到版本库。
     string source = 2;
-    // Log every generated statement. Development only.
+    // 打印每条生成的 SQL；仅用于开发。
     bool debug = 3;
-    // Create or update tables from the ent schema on startup. Leave false in
-    // production and apply migrations as a separate, reviewed step.
+    // 启动时按 ent schema 创建或更新表；生产环境保持 false，把迁移作为独立且经评审的步骤执行。
     bool auto_migrate = 4;
   }
   message Redis {
@@ -50,16 +49,16 @@ message Data {
 
 
 message AI {
-  // auto selects DeepSeek when api_key is non-empty, otherwise the deterministic
-  // local demo model. Supported values: auto, deepseek, mock.
+  // auto 在 api_key 非空时选择 DeepSeek，否则使用确定性的本地演示模型。
+  // 支持取值：auto、deepseek、mock。
   string provider = 1;
-  // DeepSeek API base URL. Empty uses https://api.deepseek.com.
+  // DeepSeek API 基础地址；为空时使用 https://api.deepseek.com。
   string base_url = 2;
-  // Read from the environment; never commit a real key.
+  // 从环境变量读取；不要把真实密钥提交到版本库。
   string api_key = 3;
-  // Empty uses deepseek-flash.
+  // 为空时使用 deepseek-flash。
   string chat_model = 4;
-  // Empty reuses chat_model.
+  // 为空时复用 chat_model。
   string plan_model = 5;
   google.protobuf.Duration timeout = 6;
   float temperature = 7;

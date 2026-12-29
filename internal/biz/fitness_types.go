@@ -11,17 +11,11 @@ import (
 )
 
 const (
-	// DefaultChatSessionID is used by the single-user mobile client until
-	// multiple chat sessions are exposed in the UI.
-	DefaultChatSessionID = "default"
-	// TrainingPlanStatusActive is the current plan shown to the user.
-	TrainingPlanStatusActive = "active"
-	// TrainingPlanStatusArchived marks a plan replaced by a newer generation.
+	DefaultChatSessionID       = "default"
+	TrainingPlanStatusActive   = "active"
 	TrainingPlanStatusArchived = "archived"
-	// ChatRoleUser is a message authored by the user.
-	ChatRoleUser = "user"
-	// ChatRoleAssistant is a message authored by the Agent.
-	ChatRoleAssistant = "assistant"
+	ChatRoleUser               = "user"
+	ChatRoleAssistant          = "assistant"
 )
 
 var (
@@ -36,7 +30,7 @@ var (
 	ErrChatFailed      = errors.InternalServer(v1.ErrorReason_ERROR_REASON_CHAT_FAILED.String(), "AI 教练暂时无法回复")
 )
 
-// UserProfile is the user's fitness profile injected into every Agent prompt.
+// UserProfile 是用户的身体档案，会注入每次 Agent 提示词。
 type UserProfile struct {
 	ID          uuid.UUID
 	HeightCM    float64
@@ -46,7 +40,6 @@ type UserProfile struct {
 	DaysPerWeek int
 }
 
-// TrainingPlan is a generated weekly plan.
 type TrainingPlan struct {
 	ID        uuid.UUID
 	Name      string
@@ -55,20 +48,18 @@ type TrainingPlan struct {
 	CreatedAt time.Time
 }
 
-// TrainingPlanContent is the structured weekly plan persisted as plan_json.
+// TrainingPlanContent 是持久化为 plan_json 的结构化周计划。
 type TrainingPlanContent struct {
 	Summary string
 	Days    []TrainingPlanDay
 }
 
-// TrainingPlanDay is one training day in a weekly plan.
 type TrainingPlanDay struct {
 	Day       string
 	Focus     string
 	Exercises []TrainingPlanExercise
 }
 
-// TrainingPlanExercise is a prescribed exercise.
 type TrainingPlanExercise struct {
 	Name     string
 	Sets     int
@@ -77,13 +68,11 @@ type TrainingPlanExercise struct {
 	Notes    string
 }
 
-// GeneratedPlan is the structured result returned by the Agent.
 type GeneratedPlan struct {
 	Name    string
 	Content TrainingPlanContent
 }
 
-// WorkoutLog is one completed exercise entry.
 type WorkoutLog struct {
 	ID       uuid.UUID
 	PlanID   uuid.UUID
@@ -94,7 +83,6 @@ type WorkoutLog struct {
 	LoggedAt time.Time
 }
 
-// ChatMessage is one persisted user or assistant message.
 type ChatMessage struct {
 	ID        uuid.UUID
 	SessionID string
@@ -103,13 +91,11 @@ type ChatMessage struct {
 	CreatedAt time.Time
 }
 
-// UserProfileRepo persists the single-user fitness profile.
 type UserProfileRepo interface {
 	FindProfile(context.Context) (*UserProfile, error)
 	SaveProfile(context.Context, *UserProfile) (*UserProfile, error)
 }
 
-// TrainingPlanRepo persists generated plans and maintains the active plan.
 type TrainingPlanRepo interface {
 	CreateActivePlan(context.Context, *TrainingPlan) (*TrainingPlan, error)
 	FindPlanByID(context.Context, uuid.UUID) (*TrainingPlan, error)
@@ -117,33 +103,30 @@ type TrainingPlanRepo interface {
 	ListPlans(context.Context, int) ([]*TrainingPlan, error)
 }
 
-// WorkoutLogRepo persists completed exercise entries.
 type WorkoutLogRepo interface {
 	CreateWorkoutLog(context.Context, *WorkoutLog) (*WorkoutLog, error)
 	ListWorkoutLogs(context.Context, *uuid.UUID, int) ([]*WorkoutLog, error)
 	DeleteWorkoutLog(context.Context, uuid.UUID) error
 }
 
-// ChatMessageRepo persists chat history by session.
 type ChatMessageRepo interface {
 	AppendChatMessage(context.Context, *ChatMessage) (*ChatMessage, error)
 	ListChatMessages(context.Context, string, int) ([]*ChatMessage, error)
 }
 
-// Agent is the Eino-backed coaching boundary used by the usecase.
+// Agent 封装 Eino 对话与计划生成的调用边界。
 type Agent interface {
 	Chat(context.Context, AgentChatInput, func(string) error) (string, error)
 	GeneratePlan(context.Context, AgentContext) (*GeneratedPlan, error)
 }
 
-// AgentContext is the domain context injected into Eino prompts.
+// AgentContext 是注入 Eino 提示词的领域上下文。
 type AgentContext struct {
 	Profile    *UserProfile
 	ActivePlan *TrainingPlan
 	RecentLogs []*WorkoutLog
 }
 
-// AgentChatInput contains persisted history and the newly persisted user turn.
 type AgentChatInput struct {
 	AgentContext
 	History     []*ChatMessage

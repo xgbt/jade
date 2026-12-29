@@ -14,12 +14,11 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// --- fakes for the biz repo interfaces and Agent ---
+// --- biz 仓储接口与 Agent 的测试替身 ---
 //
-// FitnessService takes a concrete *biz.FitnessUsecase, so service tests build
-// the real usecase on top of fake repos and a fake Agent. biz tests cover the
-// usecase rules themselves; these tests cover DTO conversion, input validation
-// and SSE framing at the transport boundary.
+// FitnessService 依赖具体的 *biz.FitnessUsecase，因此 service 测试在 fake 仓储与
+// fake Agent 之上构建真实 usecase。biz 层测试覆盖用例规则本身；这里覆盖传输层边界的
+// DTO 转换、输入校验与 SSE 分帧。
 
 type stubProfileRepo struct {
 	find func(context.Context) (*biz.UserProfile, error)
@@ -161,8 +160,8 @@ type testDeps struct {
 	agent    *stubAgent
 }
 
-// newTestService builds a real biz.FitnessUsecase over fake repos/agent and
-// wraps it in the transport adapter under test.
+// newTestService 在 fake 仓储 / Agent 之上构建真实的 biz.FitnessUsecase，
+// 并包装成被测的传输层适配器。
 func newTestService(configure func(*testDeps)) *FitnessService {
 	deps := &testDeps{
 		profiles: &stubProfileRepo{},
@@ -189,7 +188,6 @@ func validProfile(id uuid.UUID) *biz.UserProfile {
 	}
 }
 
-// fakeChatStream captures the SSE frames the service emits.
 type fakeChatStream struct {
 	grpc.ServerStream
 	ctx     context.Context
@@ -577,8 +575,7 @@ func TestSendChatMessageStreamsDeltasThenFinal(t *testing.T) {
 		t.Fatalf("SendChatMessage() error = %v", err)
 	}
 
-	// The user turn is persisted before the Agent runs; the assistant turn is
-	// persisted after it replies.
+	// 用户消息在 Agent 运行前持久化；助手消息在回复后持久化。
 	if len(appended) != 2 {
 		t.Fatalf("AppendChatMessage() called %d times, want 2: %+v", len(appended), appended)
 	}
@@ -615,7 +612,7 @@ func TestSendChatMessageStreamsDeltasThenFinal(t *testing.T) {
 }
 
 func TestSendChatMessageReturnsUsecaseError(t *testing.T) {
-	// Missing profile fails before the Agent runs and before any frame is sent.
+	// 缺少身体档案时在 Agent 运行前就失败，且不发送任何帧。
 	svc := newTestService(nil)
 	stream := newFakeChatStream()
 	err := svc.SendChatMessage(&v1.SendChatMessageRequest{Content: "你好"}, stream)
@@ -626,7 +623,7 @@ func TestSendChatMessageReturnsUsecaseError(t *testing.T) {
 		t.Fatalf("SendChatMessage() emitted %+v, want no events on failure", stream.events)
 	}
 
-	// Agent failure is wrapped as ErrChatFailed and also emits no frames.
+	// Agent 失败会被包装为 ErrChatFailed，同样不发送任何帧。
 	svc = newTestService(func(d *testDeps) {
 		d.profiles.find = func(context.Context) (*biz.UserProfile, error) {
 			return validProfile(uuid.New()), nil

@@ -11,19 +11,17 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// FitnessService adapts fitness DTOs to the domain usecase.
+// FitnessService 负责 fitness DTO 与域用例之间的适配。
 type FitnessService struct {
 	v1.UnimplementedFitnessServiceServer
 
 	uc *biz.FitnessUsecase
 }
 
-// NewFitnessService creates the fitness transport adapter.
 func NewFitnessService(uc *biz.FitnessUsecase) *FitnessService {
 	return &FitnessService{uc: uc}
 }
 
-// GetProfile returns the current profile.
 func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest) (*v1.GetProfileResponse, error) {
 	profile, err := s.uc.GetProfile(ctx)
 	if err != nil {
@@ -32,7 +30,6 @@ func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest
 	return &v1.GetProfileResponse{Profile: convertUserProfile(profile)}, nil
 }
 
-// SaveProfile creates or updates the current profile.
 func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.SaveProfileResponse, error) {
 	profile, err := s.uc.SaveProfile(ctx, convertUserProfileDO(req.GetProfile()))
 	if err != nil {
@@ -41,7 +38,6 @@ func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileReq
 	return &v1.SaveProfileResponse{Profile: convertUserProfile(profile)}, nil
 }
 
-// GenerateTrainingPlan generates and activates a plan.
 func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
 	plan, err := s.uc.GeneratePlan(ctx)
 	if err != nil {
@@ -50,7 +46,6 @@ func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.Generat
 	return &v1.GenerateTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
 }
 
-// ListTrainingPlans returns plans newest first.
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
 	plans, err := s.uc.ListPlans(ctx, int(req.GetPageSize()))
 	if err != nil {
@@ -63,7 +58,6 @@ func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrai
 	}, nil
 }
 
-// GetTrainingPlan returns one plan by id.
 func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainingPlanRequest) (*v1.GetTrainingPlanResponse, error) {
 	id, err := parseUUID(req.GetId())
 	if err != nil {
@@ -76,7 +70,6 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 	return &v1.GetTrainingPlanResponse{Plan: convertTrainingPlan(plan)}, nil
 }
 
-// CreateWorkoutLog persists one workout entry.
 func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.CreateWorkoutLogResponse, error) {
 	log, err := s.uc.CreateWorkoutLog(ctx, convertWorkoutLogDO(req.GetLog()))
 	if err != nil {
@@ -85,7 +78,6 @@ func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWor
 	return &v1.CreateWorkoutLogResponse{Log: convertWorkoutLog(log)}, nil
 }
 
-// ListWorkoutLogs returns recent workout entries.
 func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkoutLogsRequest) (*v1.ListWorkoutLogsResponse, error) {
 	var planID *uuid.UUID
 	if req.GetPlanId() != "" {
@@ -106,7 +98,6 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 	}, nil
 }
 
-// DeleteWorkoutLog removes a workout entry.
 func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWorkoutLogRequest) (*v1.DeleteWorkoutLogResponse, error) {
 	id, err := parseUUID(req.GetId())
 	if err != nil {
@@ -118,7 +109,6 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 	return &v1.DeleteWorkoutLogResponse{}, nil
 }
 
-// ListChatMessages returns chronological chat history.
 func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
 	messages, err := s.uc.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
 	if err != nil {
@@ -131,7 +121,6 @@ func (s *FitnessService) ListChatMessages(ctx context.Context, req *v1.ListChatM
 	}, nil
 }
 
-// SendChatMessage streams assistant deltas and a final persisted message.
 func (s *FitnessService) SendChatMessage(
 	req *v1.SendChatMessageRequest,
 	stream v1.FitnessService_SendChatMessageServer,

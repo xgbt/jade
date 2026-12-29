@@ -45,7 +45,7 @@ export function ChatView({
     node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' })
   }, [messages, streaming, sending])
 
-  // Abort an in-flight stream when the view unmounts.
+  // 视图卸载时中止进行中的流式请求。
   useEffect(() => {
     return () => {
       controllerRef.current?.abort()
@@ -97,8 +97,8 @@ export function ChatView({
       }
       setMessages((current) => [...current, finalMessage as ChatMessage])
     } catch (sendError) {
-      // Roll back optimistic bubbles and resync with server history. A cut
-      // stream or a missing done frame must never leave a fake reply behind.
+      // 回滚乐观消息并重新同步服务端历史；断流或缺少 done 帧时，
+      // 绝不能留下假的助手回复。
       setMessages((current) => current.filter((message) => !message.optimistic))
       if (sendError instanceof DOMException && sendError.name === 'AbortError') {
         setError('已停止生成')

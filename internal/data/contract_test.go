@@ -11,9 +11,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// runFitnessRepoContract is the driver-agnostic contract every data repo
-// implementation must satisfy. It runs against SQLite today and must keep
-// passing unchanged after internal/data switches to PostgreSQL.
+// runFitnessRepoContract 是每个 data 仓储实现都必须满足的驱动无关契约。
+// 它目前跑在 SQLite 上，并且 internal/data 切换到 PostgreSQL 后必须保持原样通过。
 func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 	t.Helper()
 	ctx := context.Background()
@@ -24,7 +23,7 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 	logs := NewWorkoutLogRepo(data)
 	chat := NewChatMessageRepo(data)
 
-	// --- User profile: not found, create, update keeps the id ---
+	// --- 身体档案：未找到、创建、更新保留原 ID ---
 	if _, err := profiles.FindProfile(ctx); !errors.Is(err, biz.ErrProfileNotFound) {
 		t.Fatalf("FindProfile(empty) error = %v, want ErrProfileNotFound", err)
 	}
@@ -51,7 +50,7 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 		t.Fatalf("FindProfile() = %+v, %v", foundProfile, err)
 	}
 
-	// --- Training plans: missing lookups map to ErrPlanNotFound ---
+	// --- 训练计划：查不到时映射为 ErrPlanNotFound ---
 	if _, err := plans.FindPlanByID(ctx, uuid.New()); !errors.Is(err, biz.ErrPlanNotFound) {
 		t.Fatalf("FindPlanByID(missing) error = %v, want ErrPlanNotFound", err)
 	}
@@ -106,7 +105,7 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 		t.Fatalf("FindPlanByID() = %+v, %v", byID, err)
 	}
 
-	// --- Workout logs: newest first, filter by plan, limit, delete mapping ---
+	// --- 训练记录：从新到旧、按计划过滤、limit、删除错误映射 ---
 	base := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
 	olderLog, err := logs.CreateWorkoutLog(ctx, &biz.WorkoutLog{
 		PlanID: secondPlan.ID, Exercise: "哑铃深蹲", WeightKg: 15, Reps: 10, RPE: 8.5, LoggedAt: base,
@@ -162,7 +161,7 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 		t.Fatalf("ListWorkoutLogs(after delete) = %+v, %v", remaining, err)
 	}
 
-	// --- Chat: chronological within a session, isolated across sessions, limit keeps latest ---
+	// --- 对话：会话内按时间正序、跨会话隔离、limit 保留最新消息 ---
 	var defaultMessages []*biz.ChatMessage
 	for _, content := range []string{"第一条", "第二条", "第三条"} {
 		message, err := chat.AppendChatMessage(ctx, &biz.ChatMessage{

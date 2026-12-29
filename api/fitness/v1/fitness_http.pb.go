@@ -29,31 +29,27 @@ const OperationFitnessServiceSaveProfile = "/fitness.v1.FitnessService/SaveProfi
 const OperationFitnessServiceSendChatMessage = "/fitness.v1.FitnessService/SendChatMessage"
 
 type FitnessServiceHTTPServer interface {
-	// CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
+	// CreateWorkoutLog CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
-	// DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
+	// DeleteWorkoutLog DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
-	// GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
-	// profile and recent workout logs, archives the previous active plan, and
-	// stores the new plan as active.
+	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
 	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
-	// GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
-	// onboarding.
+	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
-	// GetTrainingPlan GetTrainingPlan returns a plan by id.
+	// GetTrainingPlan GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
-	// ListChatMessages ListChatMessages returns persisted conversation history in chronological
-	// order.
+	// ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
-	// ListTrainingPlans ListTrainingPlans returns plans newest first.
+	// ListTrainingPlans ListTrainingPlans 按从新到旧的顺序返回训练计划。
 	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error)
-	// ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
-	// narrows the result to one plan.
+	// ListWorkoutLogs ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
 	ListWorkoutLogs(context.Context, *ListWorkoutLogsRequest) (*ListWorkoutLogsResponse, error)
-	// SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
+	// SaveProfile SaveProfile 首次使用时创建身体档案，之后执行更新。
 	SaveProfile(context.Context, *SaveProfileRequest) (*SaveProfileResponse, error)
-	// SendChatMessage SendChatMessage persists the user message, runs the profile-aware Eino
-	// agent, streams assistant deltas over SSE, and persists the final reply.
+	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 	SendChatMessage(*SendChatMessageRequest, FitnessService_SendChatMessageServer) error
 }
 
@@ -280,31 +276,27 @@ func _FitnessService_SendChatMessage0_HTTP_Handler(srv FitnessServiceHTTPServer)
 }
 
 type FitnessServiceHTTPClient interface {
-	// CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
+	// CreateWorkoutLog CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(ctx context.Context, req *CreateWorkoutLogRequest, opts ...http.CallOption) (rsp *CreateWorkoutLogResponse, err error)
-	// DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
+	// DeleteWorkoutLog DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(ctx context.Context, req *DeleteWorkoutLogRequest, opts ...http.CallOption) (rsp *DeleteWorkoutLogResponse, err error)
-	// GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
-	// profile and recent workout logs, archives the previous active plan, and
-	// stores the new plan as active.
+	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
 	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *GenerateTrainingPlanResponse, err error)
-	// GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
-	// onboarding.
+	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(ctx context.Context, req *GetProfileRequest, opts ...http.CallOption) (rsp *GetProfileResponse, err error)
-	// GetTrainingPlan GetTrainingPlan returns a plan by id.
+	// GetTrainingPlan GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(ctx context.Context, req *GetTrainingPlanRequest, opts ...http.CallOption) (rsp *GetTrainingPlanResponse, err error)
-	// ListChatMessages ListChatMessages returns persisted conversation history in chronological
-	// order.
+	// ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(ctx context.Context, req *ListChatMessagesRequest, opts ...http.CallOption) (rsp *ListChatMessagesResponse, err error)
-	// ListTrainingPlans ListTrainingPlans returns plans newest first.
+	// ListTrainingPlans ListTrainingPlans 按从新到旧的顺序返回训练计划。
 	ListTrainingPlans(ctx context.Context, req *ListTrainingPlansRequest, opts ...http.CallOption) (rsp *ListTrainingPlansResponse, err error)
-	// ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
-	// narrows the result to one plan.
+	// ListWorkoutLogs ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
 	ListWorkoutLogs(ctx context.Context, req *ListWorkoutLogsRequest, opts ...http.CallOption) (rsp *ListWorkoutLogsResponse, err error)
-	// SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
+	// SaveProfile SaveProfile 首次使用时创建身体档案，之后执行更新。
 	SaveProfile(ctx context.Context, req *SaveProfileRequest, opts ...http.CallOption) (rsp *SaveProfileResponse, err error)
-	// SendChatMessage SendChatMessage persists the user message, runs the profile-aware Eino
-	// agent, streams assistant deltas over SSE, and persists the final reply.
+	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 	SendChatMessage(ctx context.Context, req *SendChatMessageRequest, opts ...http.CallOption) (FitnessService_SendChatMessageClient, error)
 }
 
@@ -328,7 +320,7 @@ func (x *FitnessService_SendChatMessageHTTPClient) Recv() (*SendChatMessageRespo
 	return m, nil
 }
 
-// CreateWorkoutLog CreateWorkoutLog records one exercise set for a training plan.
+// CreateWorkoutLog CreateWorkoutLog 为某个训练计划记录一组训练。
 func (c *FitnessServiceHTTPClientImpl) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...http.CallOption) (*CreateWorkoutLogResponse, error) {
 	var out CreateWorkoutLogResponse
 	pattern := "/v1/fitness/workouts"
@@ -346,7 +338,7 @@ func (c *FitnessServiceHTTPClientImpl) CreateWorkoutLog(ctx context.Context, in 
 	return &out, nil
 }
 
-// DeleteWorkoutLog DeleteWorkoutLog removes an incorrect workout record.
+// DeleteWorkoutLog DeleteWorkoutLog 删除一条录入错误的训练记录。
 func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in *DeleteWorkoutLogRequest, opts ...http.CallOption) (*DeleteWorkoutLogResponse, error) {
 	var out DeleteWorkoutLogResponse
 	pattern := "/v1/fitness/workouts/{id}"
@@ -363,9 +355,8 @@ func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in 
 	return &out, nil
 }
 
-// GenerateTrainingPlan GenerateTrainingPlan asks Eino for a structured plan based on the current
-// profile and recent workout logs, archives the previous active plan, and
-// stores the new plan as active.
+// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+// 将之前的生效计划归档，并把新计划保存为生效状态。
 func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*GenerateTrainingPlanResponse, error) {
 	var out GenerateTrainingPlanResponse
 	pattern := "/v1/fitness/plans/generate"
@@ -383,8 +374,7 @@ func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context,
 	return &out, nil
 }
 
-// GetProfile GetProfile returns the current profile. Returns NOT_FOUND before
-// onboarding.
+// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 func (c *FitnessServiceHTTPClientImpl) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...http.CallOption) (*GetProfileResponse, error) {
 	var out GetProfileResponse
 	pattern := "/v1/fitness/profile"
@@ -401,7 +391,7 @@ func (c *FitnessServiceHTTPClientImpl) GetProfile(ctx context.Context, in *GetPr
 	return &out, nil
 }
 
-// GetTrainingPlan GetTrainingPlan returns a plan by id.
+// GetTrainingPlan GetTrainingPlan 按 ID 返回训练计划。
 func (c *FitnessServiceHTTPClientImpl) GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...http.CallOption) (*GetTrainingPlanResponse, error) {
 	var out GetTrainingPlanResponse
 	pattern := "/v1/fitness/plans/{id}"
@@ -418,8 +408,7 @@ func (c *FitnessServiceHTTPClientImpl) GetTrainingPlan(ctx context.Context, in *
 	return &out, nil
 }
 
-// ListChatMessages ListChatMessages returns persisted conversation history in chronological
-// order.
+// ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
 func (c *FitnessServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...http.CallOption) (*ListChatMessagesResponse, error) {
 	var out ListChatMessagesResponse
 	pattern := "/v1/fitness/chat/messages"
@@ -436,7 +425,7 @@ func (c *FitnessServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in 
 	return &out, nil
 }
 
-// ListTrainingPlans ListTrainingPlans returns plans newest first.
+// ListTrainingPlans ListTrainingPlans 按从新到旧的顺序返回训练计划。
 func (c *FitnessServiceHTTPClientImpl) ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...http.CallOption) (*ListTrainingPlansResponse, error) {
 	var out ListTrainingPlansResponse
 	pattern := "/v1/fitness/plans"
@@ -453,8 +442,7 @@ func (c *FitnessServiceHTTPClientImpl) ListTrainingPlans(ctx context.Context, in
 	return &out, nil
 }
 
-// ListWorkoutLogs ListWorkoutLogs returns workout logs newest first. An optional plan_id
-// narrows the result to one plan.
+// ListWorkoutLogs ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
 func (c *FitnessServiceHTTPClientImpl) ListWorkoutLogs(ctx context.Context, in *ListWorkoutLogsRequest, opts ...http.CallOption) (*ListWorkoutLogsResponse, error) {
 	var out ListWorkoutLogsResponse
 	pattern := "/v1/fitness/workouts"
@@ -471,7 +459,7 @@ func (c *FitnessServiceHTTPClientImpl) ListWorkoutLogs(ctx context.Context, in *
 	return &out, nil
 }
 
-// SaveProfile SaveProfile creates the profile on first use and updates it afterwards.
+// SaveProfile SaveProfile 首次使用时创建身体档案，之后执行更新。
 func (c *FitnessServiceHTTPClientImpl) SaveProfile(ctx context.Context, in *SaveProfileRequest, opts ...http.CallOption) (*SaveProfileResponse, error) {
 	var out SaveProfileResponse
 	pattern := "/v1/fitness/profile"
@@ -489,8 +477,8 @@ func (c *FitnessServiceHTTPClientImpl) SaveProfile(ctx context.Context, in *Save
 	return &out, nil
 }
 
-// SendChatMessage SendChatMessage persists the user message, runs the profile-aware Eino
-// agent, streams assistant deltas over SSE, and persists the final reply.
+// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案的 Eino Agent，
+// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 func (c *FitnessServiceHTTPClientImpl) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...http.CallOption) (FitnessService_SendChatMessageClient, error) {
 	pattern := "/v1/fitness/chat/stream"
 	path := http.BuildPath(pattern, in)

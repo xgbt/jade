@@ -10,15 +10,14 @@ import (
 	"entgo.io/ent/dialect"
 )
 
-// TestFitnessRepoContractPostgres runs the same driver-agnostic repo contract
-// against PostgreSQL. It is opt-in so local SQLite runs stay self-contained:
+// TestFitnessRepoContractPostgres 对 PostgreSQL 运行同一套驱动无关的仓储契约测试。
+// 该测试默认按需开启，保证本地 SQLite 测试自包含：
 //
 //	JADE_TEST_PG_DSN='postgres://user:pass@localhost:5432/jade_test?sslmode=disable' \
 //	    go test ./internal/data -run TestFitnessRepoContractPostgres -v
 //
-// Point the DSN at a disposable database. When internal/data switches to
-// PostgreSQL (see ROADMAP.md), register the PostgreSQL driver (for example
-// pgx stdlib) and keep this test as the contract gate.
+// DSN 必须指向一次性测试库。internal/data 切换到 PostgreSQL（见 ROADMAP.md）时，
+// 注册 PostgreSQL 驱动（例如 pgx stdlib），并继续用本测试作为契约门禁。
 func TestFitnessRepoContractPostgres(t *testing.T) {
 	dsn := os.Getenv("JADE_TEST_PG_DSN")
 	if dsn == "" {
