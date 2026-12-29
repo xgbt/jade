@@ -165,7 +165,7 @@ npx cap open android
 
 ## Eino 编排说明
 
-- 对话：`adk.NewChatModelAgent` + `adk.NewRunner(EnableStreaming: true)`，使用 Session Values 将用户档案、当前计划、近期训练记录注入 System Prompt。
+- 对话：Eino `compose.Graph` 三路状态图骨架（`prepare → router → chitchat/personal_data/fitness_knowledge → finalize`，`agentRunState` 仅在单次 Run 内有效）；三路分支暂共用 `adk.NewChatModelAgent` + `adk.NewRunner(EnableStreaming: true)`，使用 Session Values 将用户档案、当前计划、近期训练记录注入 System Prompt。
 - 计划生成：独立的 Eino ChatModel，通过 DeepSeek `response_format: json_object` 并在提示词中附带完整 JSON Schema，再校验、保存并归档旧计划。
 - `biz` 只持有领域模型、Repo 接口和 Agent 边界；`data` 负责 Ent PO 与数据库实现；`service` 只做 DTO/DO 转换与 SSE 适配。
 

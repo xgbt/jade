@@ -11,8 +11,8 @@ import (
 	"github.com/xgbt/jade/internal/conf"
 
 	"github.com/cloudwego/eino-ext/components/model/deepseek"
-	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
 )
 
@@ -88,7 +88,7 @@ const planJSONSchema = `{
 const planSystemInstruction = planInstruction + "\n\n必须严格符合以下 JSON Schema：\n" + planJSONSchema
 
 type einoFitnessAgent struct {
-	runner    *adk.Runner
+	chatGraph compose.Runnable[AgentChatInput, string]
 	planModel model.BaseChatModel
 	mock      bool
 }
@@ -128,11 +128,11 @@ func NewFitnessAgent(c *conf.AI) (Agent, error) {
 	switch provider {
 	case aiProviderMock:
 		chatModel := &mockChatModel{}
-		runner, err := newCoachRunner(chatModel)
+		chatGraph, err := newCoachGraph(chatModel)
 		if err != nil {
 			return nil, err
 		}
-		return &einoFitnessAgent{runner: runner, mock: true}, nil
+		return &einoFitnessAgent{chatGraph: chatGraph, mock: true}, nil
 
 	case aiProviderDeepSeek:
 		chatModel, err := newDeepSeekModel(c, false)
@@ -143,32 +143,15 @@ func NewFitnessAgent(c *conf.AI) (Agent, error) {
 		if err != nil {
 			return nil, fmt.Errorf("create Eino plan model: %w", err)
 		}
-		runner, err := newCoachRunner(chatModel)
+		chatGraph, err := newCoachGraph(chatModel)
 		if err != nil {
 			return nil, err
 		}
-		return &einoFitnessAgent{runner: runner, planModel: planModel}, nil
+		return &einoFitnessAgent{chatGraph: chatGraph, planModel: planModel}, nil
 
 	default:
 		return nil, fmt.Errorf("unsupported AI provider %q", provider)
 	}
-}
-
-func newCoachRunner(chatModel model.BaseChatModel) (*adk.Runner, error) {
-	agent, err := adk.NewChatModelAgent(context.Background(), &adk.ChatModelAgentConfig{
-		Name:          "jade_fitness_coach",
-		Description:   "Profile-aware fitness coach that reviews plans and workout logs.",
-		Instruction:   coachInstruction,
-		Model:         chatModel,
-		MaxIterations: 6,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create Eino ChatModelAgent: %w", err)
-	}
-	return adk.NewRunner(context.Background(), adk.RunnerConfig{
-		Agent:           agent,
-		EnableStreaming: true,
-	}), nil
 }
 
 func newDeepSeekModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error) {
@@ -214,62 +197,16 @@ func (a *einoFitnessAgent) Chat(
 	input AgentChatInput,
 	emit func(string) error,
 ) (string, error) {
-	messages := make([]*schema.Message, 0, len(input.History))
-	for _, message := range input.History {
-		switch message.Role {
-		case ChatRoleUser:
-			messages = append(messages, schema.UserMessage(message.Content))
-		case ChatRoleAssistant:
-			messages = append(messages, schema.AssistantMessage(message.Content, nil))
-		}
-	}
-	if len(messages) == 0 {
-		messages = append(messages, schema.UserMessage(input.UserContent))
-	}
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
-	iterator := a.runner.Run(ctx, messages, adk.WithSessionValues(map[string]any{
-		"Profile": formatProfileForPrompt(input.Profile),
-		"Plan":    formatPlanForPrompt(input.ActivePlan),
-		"Logs":    formatLogsForPrompt(input.RecentLogs),
-	}))
+	stream, err := a.chatGraph.Stream(runCtx, input)
+	if err != nil {
+		return "", err
+	}
+	defer stream.Close()
 
 	var full strings.Builder
-	for {
-		event, ok := iterator.Next()
-		if !ok {
-			break
-		}
-		if event.Err != nil {
-			return "", event.Err
-		}
-		if event.Output == nil || event.Output.MessageOutput == nil {
-			continue
-		}
-		output := event.Output.MessageOutput
-		if output.IsStreaming && output.MessageStream != nil {
-			text, err := consumeMessageStream(output.MessageStream, emit)
-			if err != nil {
-				return "", err
-			}
-			full.WriteString(text)
-			continue
-		}
-		if output.Message != nil && output.Message.Content != "" {
-			if err := emit(output.Message.Content); err != nil {
-				return "", err
-			}
-			full.WriteString(output.Message.Content)
-		}
-	}
-	return strings.TrimSpace(full.String()), nil
-}
-
-func consumeMessageStream(
-	stream *schema.StreamReader[*schema.Message],
-	emit func(string) error,
-) (string, error) {
-	defer stream.Close()
-	var text strings.Builder
 	for {
 		chunk, err := stream.Recv()
 		if err == io.EOF {
@@ -278,15 +215,15 @@ func consumeMessageStream(
 		if err != nil {
 			return "", err
 		}
-		if chunk == nil || chunk.Content == "" {
+		if chunk == "" {
 			continue
 		}
-		if err := emit(chunk.Content); err != nil {
+		if err := emit(chunk); err != nil {
 			return "", err
 		}
-		text.WriteString(chunk.Content)
+		full.WriteString(chunk)
 	}
-	return text.String(), nil
+	return strings.TrimSpace(full.String()), nil
 }
 
 // GeneratePlan 使用 Eino 结构化输出生成计划；mock 模式返回确定性计划以便本地开发。
