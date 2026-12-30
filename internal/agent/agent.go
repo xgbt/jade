@@ -41,7 +41,7 @@ const (
 
 type einoFitnessAgent struct {
 	runner    *adk.Runner
-	planModel model.BaseChatModel
+	chatModel model.BaseChatModel
 }
 
 // NewFitnessAgent 创建教练 Agent：Provider=auto 时，配置了 API Key 使用 DeepSeek，
@@ -76,12 +76,13 @@ func NewFitnessAgent(c *conf.AI) (Agent, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &einoFitnessAgent{runner: runner, planModel: planModel}, nil
+		return &einoFitnessAgent{runner: runner, chatModel: planModel}, nil
 	default:
 		return nil, fmt.Errorf("unsupported AI provider %q", provider)
 	}
 }
 
+// newCoachRunner 创建一个基于给定 chatModel 的 ADK Runner，用于处理教练对话逻辑。
 func newCoachRunner(chatModel model.BaseChatModel) (*adk.Runner, error) {
 	coach, err := adk.NewChatModelAgent(context.Background(), &adk.ChatModelAgentConfig{
 		Name:          "spotter_fitness_coach",
@@ -99,6 +100,7 @@ func newCoachRunner(chatModel model.BaseChatModel) (*adk.Runner, error) {
 	}), nil
 }
 
+// newDeepSeekModel 根据配置创建 DeepSeek ChatModel，structuredPlan 决定是否用于结构化计划生成。
 func newDeepSeekModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, error) {
 	timeout := 60 * time.Second
 	if c.GetTimeout() != nil {
@@ -210,7 +212,7 @@ func forwardMessageStream(
 
 // GeneratePlan 使用 Eino 结构化输出生成计划；mock 实现见 mock.go。
 func (a *einoFitnessAgent) GeneratePlan(ctx context.Context, input biz.AgentContext) (*biz.PlanSpec, error) {
-	response, err := a.planModel.Generate(ctx, []*schema.Message{
+	response, err := a.chatModel.Generate(ctx, []*schema.Message{
 		schema.SystemMessage(planSystemInstruction),
 		schema.UserMessage(formatPlanRequest(input)),
 	})
