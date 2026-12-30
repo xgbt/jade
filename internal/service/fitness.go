@@ -45,12 +45,12 @@ func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileReq
 }
 
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
-	plan, err := s.plan.ListPlans(ctx, int(req.GetPageSize()))
+	plans, err := s.plan.ListPlans(ctx, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
 	return &v1.ListTrainingPlansResponse{
-		Plans: lo.Map(plan, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
+		Plans: lo.Map(plans, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
 			return toTrainingPlanDTO(plan)
 		}),
 	}, nil
