@@ -226,12 +226,18 @@ type fakeUsecases struct {
 }
 
 func (d *fakeDeps) usecases() fakeUsecases {
-	loader := NewContextLoader(d.profiles, d.plans, d.workouts)
+	opts := &RepoOptions{
+		UserProfileRepo:  d.profiles,
+		TrainingPlanRepo: d.plans,
+		WorkoutLogRepo:   d.workouts,
+		ChatMessageRepo:  d.chat,
+	}
+	loader := NewContextLoader(opts)
 	return fakeUsecases{
-		profiles: NewUserProfileUsecase(d.profiles),
-		plans:    NewTrainingPlanUsecase(d.plans, loader, d.agent),
-		workouts: NewWorkoutLogUsecase(d.workouts, d.plans),
-		chat:     NewChatUsecase(d.chat, loader, d.agent),
+		profiles: NewUserProfileUsecase(opts),
+		plans:    NewTrainingPlanUsecase(opts, loader, d.agent),
+		workouts: NewWorkoutLogUsecase(opts),
+		chat:     NewChatUsecase(opts, loader, d.agent),
 	}
 }
 

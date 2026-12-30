@@ -34,22 +34,22 @@ type UserProfileRepo interface {
 
 // UserProfileUsecase 负责身体档案的读写与校验。
 type UserProfileUsecase struct {
-	profiles UserProfileRepo
+	opts *RepoOptions
 }
 
-func NewUserProfileUsecase(profiles UserProfileRepo) *UserProfileUsecase {
-	return &UserProfileUsecase{profiles: profiles}
+func NewUserProfileUsecase(opts *RepoOptions) *UserProfileUsecase {
+	return &UserProfileUsecase{opts: opts}
 }
 
 func (uc *UserProfileUsecase) GetProfile(ctx context.Context) (*UserProfile, error) {
-	return uc.profiles.FindProfile(ctx)
+	return uc.opts.UserProfileRepo.FindProfile(ctx)
 }
 
 func (uc *UserProfileUsecase) SaveProfile(ctx context.Context, profile *UserProfile) (*UserProfile, error) {
 	if err := profile.Validate(); err != nil {
 		return nil, err
 	}
-	return uc.profiles.SaveProfile(ctx, profile)
+	return uc.opts.UserProfileRepo.SaveProfile(ctx, profile)
 }
 
 // Validate 校验档案字段范围；nil 接收者视为无效。

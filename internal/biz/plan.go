@@ -64,27 +64,27 @@ type TrainingPlanRepo interface {
 
 // TrainingPlanUsecase 负责训练计划的查询与生成；生成失败或计划不合法时不会落库。
 type TrainingPlanUsecase struct {
-	plans     TrainingPlanRepo
+	opts      *RepoOptions
 	context   *ContextLoader
 	generator PlanGenerator
 }
 
-func NewTrainingPlanUsecase(plans TrainingPlanRepo, context *ContextLoader, generator PlanGenerator) *TrainingPlanUsecase {
-	return &TrainingPlanUsecase{plans: plans, context: context, generator: generator}
+func NewTrainingPlanUsecase(opts *RepoOptions, context *ContextLoader, generator PlanGenerator) *TrainingPlanUsecase {
+	return &TrainingPlanUsecase{opts: opts, context: context, generator: generator}
 }
 
 func (uc *TrainingPlanUsecase) ListPlans(ctx context.Context, limit int) ([]*TrainingPlan, error) {
 	if limit <= 0 || limit > 100 {
 		limit = defaultPlanLimit
 	}
-	return uc.plans.ListPlans(ctx, limit)
+	return uc.opts.TrainingPlanRepo.ListPlans(ctx, limit)
 }
 
 func (uc *TrainingPlanUsecase) GetPlan(ctx context.Context, id uuid.UUID) (*TrainingPlan, error) {
 	if id == uuid.Nil {
 		return nil, ErrPlanInvalid
 	}
-	return uc.plans.FindPlanByID(ctx, id)
+	return uc.opts.TrainingPlanRepo.FindPlanByID(ctx, id)
 }
 
 // GeneratePlan 生成并激活新计划，旧计划自动归档。
@@ -102,7 +102,7 @@ func (uc *TrainingPlanUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan,
 		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
 	}
 
-	return uc.plans.CreateActivePlan(ctx, toTrainingPlan(spec))
+	return uc.opts.TrainingPlanRepo.CreateActivePlan(ctx, toTrainingPlan(spec))
 }
 
 // toTrainingPlan 把通过校验的计划规格包装为生效计划记录。

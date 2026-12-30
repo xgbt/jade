@@ -38,12 +38,11 @@ type WorkoutLogRepo interface {
 
 // WorkoutLogUsecase 负责训练记录的校验、读写与计划归属解析。
 type WorkoutLogUsecase struct {
-	logs  WorkoutLogRepo
-	plans TrainingPlanRepo
+	opts *RepoOptions
 }
 
-func NewWorkoutLogUsecase(logs WorkoutLogRepo, plans TrainingPlanRepo) *WorkoutLogUsecase {
-	return &WorkoutLogUsecase{logs: logs, plans: plans}
+func NewWorkoutLogUsecase(opts *RepoOptions) *WorkoutLogUsecase {
+	return &WorkoutLogUsecase{opts: opts}
 }
 
 // CreateWorkoutLog 校验并保存训练记录；未指定 plan_id 时挂到当前生效计划。
@@ -52,18 +51,18 @@ func (uc *WorkoutLogUsecase) CreateWorkoutLog(ctx context.Context, log *WorkoutL
 		return nil, err
 	}
 	if log.PlanID == uuid.Nil {
-		active, err := uc.plans.FindActivePlan(ctx)
+		active, err := uc.opts.TrainingPlanRepo.FindActivePlan(ctx)
 		if err != nil {
 			return nil, err
 		}
 		log.PlanID = active.ID
-	} else if _, err := uc.plans.FindPlanByID(ctx, log.PlanID); err != nil {
+	} else if _, err := uc.opts.TrainingPlanRepo.FindPlanByID(ctx, log.PlanID); err != nil {
 		return nil, err
 	}
 	if log.LoggedAt.IsZero() {
 		log.LoggedAt = time.Now()
 	}
-	return uc.logs.CreateWorkoutLog(ctx, log)
+	return uc.opts.WorkoutLogRepo.CreateWorkoutLog(ctx, log)
 }
 
 func (uc *WorkoutLogUsecase) ListWorkoutLogs(ctx context.Context, planID *uuid.UUID, limit int) ([]*WorkoutLog, error) {
@@ -73,14 +72,14 @@ func (uc *WorkoutLogUsecase) ListWorkoutLogs(ctx context.Context, planID *uuid.U
 	if planID != nil && *planID == uuid.Nil {
 		return nil, ErrPlanInvalid
 	}
-	return uc.logs.ListWorkoutLogs(ctx, planID, limit)
+	return uc.opts.WorkoutLogRepo.ListWorkoutLogs(ctx, planID, limit)
 }
 
 func (uc *WorkoutLogUsecase) DeleteWorkoutLog(ctx context.Context, id uuid.UUID) error {
 	if id == uuid.Nil {
 		return ErrWorkoutInvalid
 	}
-	return uc.logs.DeleteWorkoutLog(ctx, id)
+	return uc.opts.WorkoutLogRepo.DeleteWorkoutLog(ctx, id)
 }
 
 // Validate 校验训练记录字段范围；nil 接收者视为无效。

@@ -42,13 +42,13 @@ type ChatMessageRepo interface {
 }
 
 type ChatUsecase struct {
-	messages ChatMessageRepo
-	context  *ContextLoader
-	coach    Coach
+	opts    *RepoOptions
+	context *ContextLoader
+	coach   Coach
 }
 
-func NewChatUsecase(messages ChatMessageRepo, context *ContextLoader, coach Coach) *ChatUsecase {
-	return &ChatUsecase{messages: messages, context: context, coach: coach}
+func NewChatUsecase(opts *RepoOptions, context *ContextLoader, coach Coach) *ChatUsecase {
+	return &ChatUsecase{opts: opts, context: context, coach: coach}
 }
 
 func (uc *ChatUsecase) ListChatMessages(ctx context.Context, sessionID string, limit int) ([]*ChatMessage, error) {
@@ -56,7 +56,7 @@ func (uc *ChatUsecase) ListChatMessages(ctx context.Context, sessionID string, l
 	if limit <= 0 || limit > 200 {
 		limit = defaultChatLimit
 	}
-	return uc.messages.ListChatMessages(ctx, sessionID, limit)
+	return uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, limit)
 }
 
 // Chat 持久化用户消息，把档案/计划/训练记录上下文注入 Agent，
@@ -78,7 +78,7 @@ func (uc *ChatUsecase) Chat(
 		return nil, err
 	}
 
-	if _, err := uc.messages.AppendChatMessage(ctx, &ChatMessage{
+	if _, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleUser,
 		Content:   content,
@@ -86,7 +86,7 @@ func (uc *ChatUsecase) Chat(
 		return nil, err
 	}
 
-	history, err := uc.messages.ListChatMessages(ctx, sessionID, defaultChatLimit)
+	history, err := uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, defaultChatLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func (uc *ChatUsecase) Chat(
 		return nil, ErrChatFailed
 	}
 
-	return uc.messages.AppendChatMessage(ctx, &ChatMessage{
+	return uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleAssistant,
 		Content:   reply,

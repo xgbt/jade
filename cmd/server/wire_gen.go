@@ -29,20 +29,26 @@ func wireApp(confServer *conf.Server, confData *conf.Data, ai *conf.AI, logger *
 		return nil, nil, err
 	}
 	userProfileRepo := data.NewUserProfileRepo(dataData)
-	userProfileUsecase := biz.NewUserProfileUsecase(userProfileRepo)
 	trainingPlanRepo := data.NewTrainingPlanRepo(dataData)
 	workoutLogRepo := data.NewWorkoutLogRepo(dataData)
-	contextLoader := biz.NewContextLoader(userProfileRepo, trainingPlanRepo, workoutLogRepo)
+	chatMessageRepo := data.NewChatMessageRepo(dataData)
+	repoOptions := &biz.RepoOptions{
+		UserProfileRepo:  userProfileRepo,
+		TrainingPlanRepo: trainingPlanRepo,
+		WorkoutLogRepo:   workoutLogRepo,
+		ChatMessageRepo:  chatMessageRepo,
+	}
+	userProfileUsecase := biz.NewUserProfileUsecase(repoOptions)
+	contextLoader := biz.NewContextLoader(repoOptions)
 	agentAgent, err := agent.NewFitnessAgent(ai)
 	if err != nil {
 		cleanup()
 		return nil, nil, err
 	}
-	trainingPlanUsecase := biz.NewTrainingPlanUsecase(trainingPlanRepo, contextLoader, agentAgent)
-	workoutLogUsecase := biz.NewWorkoutLogUsecase(workoutLogRepo, trainingPlanRepo)
+	trainingPlanUsecase := biz.NewTrainingPlanUsecase(repoOptions, contextLoader, agentAgent)
+	workoutLogUsecase := biz.NewWorkoutLogUsecase(repoOptions)
 	fitnessService := service.NewFitnessService(userProfileUsecase, trainingPlanUsecase, workoutLogUsecase)
-	chatMessageRepo := data.NewChatMessageRepo(dataData)
-	chatUsecase := biz.NewChatUsecase(chatMessageRepo, contextLoader, agentAgent)
+	chatUsecase := biz.NewChatUsecase(repoOptions, contextLoader, agentAgent)
 	chatService := service.NewChatService(chatUsecase)
 	grpcServer := server.NewGRPCServer(confServer, fitnessService, chatService)
 	httpServer := server.NewHTTPServer(confServer, fitnessService, chatService)
