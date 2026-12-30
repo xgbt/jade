@@ -34,7 +34,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
-// 在加入鉴权之前，它有意保持单档案设计。
+// 当前按单用户本地应用实现，尚无鉴权与多用户隔离（见 ROADMAP.md R0）。
 type FitnessServiceClient interface {
 	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
@@ -46,6 +46,7 @@ type FitnessServiceClient interface {
 	GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*GetTrainingPlanResponse, error)
 	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
 	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	// 已有生成任务在并发执行时，后到的请求返回 ABORTED。
 	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error)
 	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error)
@@ -148,7 +149,7 @@ func (c *fitnessServiceClient) DeleteWorkoutLog(ctx context.Context, in *DeleteW
 // for forward compatibility.
 //
 // FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
-// 在加入鉴权之前，它有意保持单档案设计。
+// 当前按单用户本地应用实现，尚无鉴权与多用户隔离（见 ROADMAP.md R0）。
 type FitnessServiceServer interface {
 	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
@@ -160,6 +161,7 @@ type FitnessServiceServer interface {
 	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
 	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
 	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	// 已有生成任务在并发执行时，后到的请求返回 ABORTED。
 	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
@@ -425,6 +427,8 @@ type ChatServiceClient interface {
 	ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error)
 	// SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+	// 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+	// 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
 	SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error)
 }
 
@@ -475,6 +479,8 @@ type ChatServiceServer interface {
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+	// 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+	// 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
 	SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error
 	mustEmbedUnimplementedChatServiceServer()
 }

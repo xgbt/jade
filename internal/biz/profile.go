@@ -55,7 +55,7 @@ func (uc *UserProfileUsecase) SaveProfile(ctx context.Context, profile *UserProf
 // Validate 校验档案字段范围；nil 接收者视为无效。
 func (p *UserProfile) Validate() error {
 	if p == nil {
-		return ErrProfileInvalid
+		return fmt.Errorf("%w: 档案不能为空", ErrProfileInvalid)
 	}
 	if p.HeightCM < 100 || p.HeightCM > 250 {
 		return fmt.Errorf("%w: 身高需在 100-250cm 之间", ErrProfileInvalid)

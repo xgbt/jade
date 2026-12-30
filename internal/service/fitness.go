@@ -195,7 +195,8 @@ func toWorkoutLogDTO(in *biz.WorkoutLog) *v1.WorkoutLog {
 	}
 }
 
-// toWorkoutLogDO 转换训练记录；plan_id 留空表示挂到当前生效计划，非空则必须是合法 UUID。
+// toWorkoutLogDO 转换训练记录；plan_id 留空表示挂到当前生效计划，非空则必须是合法 UUID；
+// logged_at 留空时由 biz 用例填当前时间，填写后按给定时间保存（用于补录历史训练）。
 func toWorkoutLogDO(in *v1.WorkoutLog) (*biz.WorkoutLog, error) {
 	if in == nil {
 		return nil, nil
@@ -208,11 +209,18 @@ func toWorkoutLogDO(in *v1.WorkoutLog) (*biz.WorkoutLog, error) {
 		}
 		planID = parsed
 	}
-	return &biz.WorkoutLog{
+	log := &biz.WorkoutLog{
 		PlanID:   planID,
 		Exercise: in.GetExercise(),
 		WeightKg: in.GetWeightKg(),
 		Reps:     int(in.GetReps()),
 		RPE:      in.GetRpe(),
-	}, nil
+	}
+	if ts := in.GetLoggedAt(); ts != nil {
+		if err := ts.CheckValid(); err != nil {
+			return nil, biz.ErrWorkoutInvalid
+		}
+		log.LoggedAt = ts.AsTime()
+	}
+	return log, nil
 }

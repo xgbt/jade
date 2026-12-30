@@ -8,7 +8,7 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// ChatMessage stores one user or assistant message in a chat session.
+// ChatMessage 保存一条会话内的用户或助手消息。
 type ChatMessage struct {
 	ent.Schema
 }

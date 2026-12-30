@@ -234,6 +234,10 @@ func (r *trainingPlanRepo) CreateActivePlan(ctx context.Context, plan *biz.Train
 		SetPlanJSON(payload).
 		Save(ctx)
 	if err != nil {
+		// 数据库层的 active 唯一索引是最后一道防线：并发写入撞索引时映射为领域冲突。
+		if ent.IsConstraintError(err) {
+			return nil, biz.ErrPlanConflict
+		}
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -389,6 +393,13 @@ func (r *chatMessageRepo) AppendChatMessage(ctx context.Context, message *biz.Ch
 		return nil, err
 	}
 	return toChatMessageDO(po), nil
+}
+
+func (r *chatMessageRepo) DeleteChatMessage(ctx context.Context, id uuid.UUID) error {
+	if err := r.data.db.ChatMessage.DeleteOneID(id).Exec(ctx); err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+	return nil
 }
 
 func (r *chatMessageRepo) ListChatMessages(ctx context.Context, sessionID string, limit int) ([]*biz.ChatMessage, error) {

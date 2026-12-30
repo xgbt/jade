@@ -15,7 +15,7 @@ function formatWeight(weight: number): string {
 }
 
 export function PlanView({ plans, generating, onGenerate, onOpenLog }: PlanViewProps) {
-  const activePlan = plans.find((plan) => plan.status === 'active') ?? (plans[0]?.status === 'active' ? plans[0] : undefined)
+  const activePlan = plans.find((plan) => plan.status === 'active')
   const archivedCount = plans.filter((plan) => plan.status === 'archived').length
   const [selectedDay, setSelectedDay] = useState(0)
 

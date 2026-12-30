@@ -5,11 +5,12 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 )
 
-// TrainingPlan stores an Eino-generated structured weekly plan as JSON.
+// TrainingPlan 保存一版训练计划；结构化周计划以 JSON 存于 plan_json。
 type TrainingPlan struct {
 	ent.Schema
 }
@@ -33,5 +34,10 @@ func (TrainingPlan) Fields() []ent.Field {
 func (TrainingPlan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("status", "created_at"),
+		// 同一时间只允许一条 active 计划；由部分唯一索引在数据库层兜底，
+		// 避免并发生成时出现两条生效计划（SQLite 与 PostgreSQL 均支持）。
+		index.Fields("status").
+			Unique().
+			Annotations(entsql.IndexWhere("status = 'active'")),
 	}
 }

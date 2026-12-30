@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/xgbt/spotter/api/fitness/v1;v1";
 
 // FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
-// 在加入鉴权之前，它有意保持单档案设计。
+// 当前按单用户本地应用实现，尚无鉴权与多用户隔离（见 ROADMAP.md R0）。
 service FitnessService {
   // GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
   rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
@@ -42,6 +42,7 @@ service FitnessService {
 
   // GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
   // 将之前的生效计划归档，并把新计划保存为生效状态。
+  // 已有生成任务在并发执行时，后到的请求返回 ABORTED。
   rpc GenerateTrainingPlan(GenerateTrainingPlanRequest) returns (GenerateTrainingPlanResponse) {
     option (google.api.http) = {
       post: "/v1/fitness/plans/generate"
@@ -83,6 +84,8 @@ service ChatService {
 
   // SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
   // 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+  // 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+  // 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
   rpc SendChatMessage(SendChatMessageRequest) returns (stream SendChatMessageResponse) {
     option (google.api.http) = {
       post: "/v1/chat/stream"
@@ -135,6 +138,7 @@ message WorkoutLog {
   double weight_kg = 4;
   int32 reps = 5 [(google.api.field_behavior) = REQUIRED];
   double rpe = 6;
+  // 实际训练发生时间；留空时由服务端填当前时间，填写后按给定时间保存（用于补录历史训练）。
   google.protobuf.Timestamp logged_at = 7;
 }
 

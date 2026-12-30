@@ -7,7 +7,7 @@ import (
 	"entgo.io/ent/schema/field"
 )
 
-// UserProfile stores the single-user fitness profile injected into Agent prompts.
+// UserProfile 保存注入 Agent 提示词的唯一用户身体档案。
 type UserProfile struct {
 	ent.Schema
 }
@@ -28,7 +28,7 @@ func (UserProfile) Fields() []ent.Field {
 	}
 }
 
-// Annotations pins the singular table name required by the product schema.
+// Annotations 固定产品约定的单数表名 user_profile。
 func (UserProfile) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{entsql.Annotation{Table: "user_profile"}}
 }

@@ -17,7 +17,7 @@ type Coach interface {
 	Chat(context.Context, AgentChatInput, func(string) error) (string, error)
 }
 
-// ChatMessage 表示一次对话中的消息。
+// AgentChatInput 是对话侧输入：领域上下文、历史消息与本次用户输入。
 type AgentChatInput struct {
 	AgentContext
 	History     []*ChatMessage // 历史对话记录

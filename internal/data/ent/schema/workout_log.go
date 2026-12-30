@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// WorkoutLog stores one completed exercise entry used by the Agent for review.
+// WorkoutLog 保存一条已完成的训练记录，供 Agent 复盘使用。
 type WorkoutLog struct {
 	ent.Schema
 }

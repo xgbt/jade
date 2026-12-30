@@ -335,11 +335,12 @@ type WorkoutLog struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// 所属训练计划；留空时由服务端挂到当前生效计划，非空但非法会被拒绝。
-	PlanId        string                 `protobuf:"bytes,2,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
-	Exercise      string                 `protobuf:"bytes,3,opt,name=exercise,proto3" json:"exercise,omitempty"`
-	WeightKg      float64                `protobuf:"fixed64,4,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
-	Reps          int32                  `protobuf:"varint,5,opt,name=reps,proto3" json:"reps,omitempty"`
-	Rpe           float64                `protobuf:"fixed64,6,opt,name=rpe,proto3" json:"rpe,omitempty"`
+	PlanId   string  `protobuf:"bytes,2,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	Exercise string  `protobuf:"bytes,3,opt,name=exercise,proto3" json:"exercise,omitempty"`
+	WeightKg float64 `protobuf:"fixed64,4,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
+	Reps     int32   `protobuf:"varint,5,opt,name=reps,proto3" json:"reps,omitempty"`
+	Rpe      float64 `protobuf:"fixed64,6,opt,name=rpe,proto3" json:"rpe,omitempty"`
+	// 实际训练发生时间；留空时由服务端填当前时间，填写后按给定时间保存（用于补录历史训练）。
 	LoggedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=logged_at,json=loggedAt,proto3" json:"logged_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

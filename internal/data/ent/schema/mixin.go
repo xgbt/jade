@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// IDMixin adds the standard application-generated UUID primary key to schemas.
+// IDMixin 为所有表提供应用侧生成的 UUIDv7 主键。
 type IDMixin struct {
 	mixin.Schema
 }
@@ -18,19 +18,18 @@ type IDMixin struct {
 // Fields of the IDMixin.
 func (IDMixin) Fields() []ent.Field {
 	return []ent.Field{
-		// No SchemaType: ent already maps TypeUUID per dialect (char(36) on
-		// MySQL, native uuid on Postgres), so the Go side stays uuid.UUID
-		// everywhere without pinning a column type.
+		// 不指定 SchemaType：ent 会按方言映射（SQLite 为 char(36)，Postgres 为原生 uuid），
+		// Go 侧始终是 uuid.UUID。
 		field.UUID("id", uuid.Nil).Default(newUUID).Immutable(),
 	}
 }
 
-// newUUID returns an application-generated UUIDv7.
+// newUUID 返回应用侧生成的 UUIDv7，按时间大致有序，利于分页与索引。
 func newUUID() uuid.UUID {
 	return uuid.Must(uuid.NewV7())
 }
 
-// TimeMixin adds standard audit timestamps to schemas.
+// TimeMixin 为表补充 created_at / updated_at 审计时间戳。
 type TimeMixin struct {
 	mixin.Schema
 }

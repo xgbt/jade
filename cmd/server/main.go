@@ -65,6 +65,8 @@ func main() {
 			file.NewSource(flagconf),
 			env.NewSource("KRATOS"),
 		),
+		// 让 KRATOS_DATA_AUTO_MIGRATE=false 这类字符串环境变量在扫描 proto 时按目标类型解析。
+		config.WithResolveActualTypes(true),
 	)
 	defer c.Close()
 

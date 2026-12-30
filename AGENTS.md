@@ -6,8 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Spotter 是一个移动端优先的 AI 健身教练应用：身体档案 → Eino 生成结构化训练计划 →
 记录训练 → Agent 结合档案/计划/日志复盘 → 生成下一版计划。后端是 Go 1.27 + Kratos v3 +
-Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor，默认 SQLite（可切 MySQL）。
-初版按**单用户本地应用**实现，没有鉴权/多用户；`user_profile.id` 为后续账号体系预留。
+Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor；本地开发默认 SQLite，
+生产目标 PostgreSQL（pgx 驱动已接入 `internal/data`）。
+**产品形态以 `ROADMAP.md` 为准**：目标是单实例云端多用户（PostgreSQL + 鉴权 + 用户隔离）；
+当前代码仍处于 R0 之前的**单用户本地原型**阶段（SQLite、无鉴权），CLAUDE.md/README 中的“本地”
+仅描述现状。代码与文档冲突时以 `ROADMAP.md` 为准。
 
 `AGENTS.md` 是本文件的真实内容，`CLAUDE.md` 是指向它的符号链接；编辑时改 `AGENTS.md`（通过
 `CLAUDE.md` 写入会落到同一文件）。
@@ -19,14 +22,19 @@ Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor，默认 SQLit
 ```bash
 go run ./cmd/server -conf ./configs   # HTTP :8000 / gRPC :9000 / GET /healthz
 go test ./...                         # 全部 Go 测试
-go test ./internal/biz -run TestCoreLoop -v   # 单个测试
+go test ./internal/agent -run TestMockAgent -v  # 单个测试
 SPOTTER_TEST_PG_DSN='postgres://...' go test ./internal/data -run TestFitnessRepoContractPostgres -v
 make verify                           # go test + go build(→bin/) + 前端 npm run build
 make build
 ```
 
 - 配置来源 `configs/config.yaml`，环境变量通过 Kratos env source 以 `KRATOS_` 前缀覆盖
-  （如 `KRATOS_AI_PROVIDER`、`KRATOS_AI_API_KEY`、`KRATOS_DATABASE_DRIVER`、`KRATOS_DATABASE_SOURCE`）。
+  （如 `KRATOS_AI_PROVIDER`、`KRATOS_AI_API_KEY`、`KRATOS_DATABASE_DRIVER`、`KRATOS_DATABASE_SOURCE`、
+  `KRATOS_DATA_AUTO_MIGRATE`、`KRATOS_HTTP_ALLOWED_ORIGINS`）。
+- 数据库 driver：`sqlite`（默认，本地开发）或 `postgres`（pgx）。
+- HTTP 跨域由 `server.http.allowed_origins` 白名单控制（逗号分隔，默认 `*` 仅用于本地开发）；
+  SSE 流式 RPC（`/v1/chat/stream`）不受 HTTP 总超时限制。
+- `Makefile verify` 串联 `go test ./...`、`go build`、前端构建；CI 与本地都应在提交前跑通。
 - AI provider 解析：`auto`（默认）在 `api_key` 非空时用 DeepSeek，否则用确定性本地 mock 模型；
   也可显式设 `deepseek` / `mock`。mock 路径能完整走通闭环，无需外部 Key。
 
@@ -61,11 +69,11 @@ internal/server/          HTTP/gRPC server、中间件、CORS、/healthz
 internal/service/         FitnessService / ChatService：DTO ↔ DO，ChatService 负责 SSE 流式适配
 internal/biz/             按领域拆分的 DO、Repo 接口、Usecase、Agent 端口与领域校验
 internal/agent/           biz.PlanGenerator / biz.Coach 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
-internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
+internal/data/            Ent PO、SQLite/PostgreSQL Repo 实现、共享 *Data 客户端
 internal/data/ent/schema/ 四张核心表的 Ent schema
 web/                      React + Vite + Tailwind 移动端；web/android 为 Capacitor 工程
-docs/kb-contract.md       Go 侧只读知识库（RAG）的数据契约
-ROADMAP.md                迭代路线与关键决策
+docs/soma-business-domains.md  Soma 业务领域梳理（ROADMAP 的领域参考）
+ROADMAP.md                迭代路线与关键决策（产品形态与阶段目标的唯一准绳）
 openapi.yaml              make api 生成的 OpenAPI
 ```
 
@@ -83,8 +91,12 @@ openapi.yaml              make api 生成的 OpenAPI
   `PlanSpec.Validate` → 包装为 `TrainingPlan` 保存为生效计划（旧计划归档）。
 - `ChatUsecase.Chat`：`ContextLoader.Load` 组装档案/计划/训练记录上下文，调用 `Coach.Chat`，
   并持久化用户消息与助手回复（历史消息 50 条）。
-- 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/InternalServer` + `api/fitness/v1/error_reason.proto` 的
-  `Err<Resource><Cause>` 变量（随各领域文件定义）。
+- 业务错误为 `biz` 中基于 `errors.NotFound/BadRequest/Conflict/InternalServer` + `api/fitness/v1/error_reason.proto` 的
+  `Err<Resource><Cause>` 变量（随各领域文件定义）；领域校验用 `fmt.Errorf("%w: 具体规则", Err...Invalid)`
+  补充说明，底层模型/存储错误只通过 `.WithCause(err)` 记录，不拼进返回客户端的 message。
+- `TrainingPlanUsecase.GeneratePlan` 用进程内原子标记防并发生成，后到的请求返回
+  `ErrPlanConflict`；`training_plans` 另有 `status = 'active'` 的部分唯一索引兜底。
+- `ChatUsecase.Chat` 在 Agent 失败/空回复/断流时回滚已写入的用户消息，不在历史中留下孤立提问。
 - Agent 边界拆成两个消费方端口：`biz.PlanGenerator`（`GeneratePlan(ctx, AgentContext)`）与
   `biz.Coach`（`Chat(ctx, AgentChatInput, emit func(string) error)`），声明在 `internal/biz/agent.go`。
   实现位于 `internal/agent`：`einoFitnessAgent`（DeepSeek + Eino ADK）与确定性 `mockAgent`，
@@ -112,8 +124,9 @@ openapi.yaml              make api 生成的 OpenAPI
 
 - 知识库的 schema、迁移、摄取、发布与离线评测在独立 Python 仓库 `rag-pipline` 中；本仓库只读
   PostgreSQL 的 `active_chunks` 视图与生效版本的 `sections`，不得执行 KB 的 DDL/DML 或复制迁移 SQL。
-- 读取契约（列、`rag_search_tokens` 全文查询、RRF、`metadata` 词表等）见 `docs/kb-contract.md`。
-- 当前 `internal/biz` / `internal/data` 尚未实现 `KBRepo` 与 pgx 实现；路线见 `ROADMAP.md`。
+- 知识库读取契约以 `ROADMAP.md` 的 K1/K2 数据要点与 `rag-pipline` 仓库的 `active_chunks`
+  定义为准（暂不维护单独的契约文档）。
+- 当前 `internal/biz` / `internal/data` 尚未实现 `KBRepo` 与在线检索；路线见 `ROADMAP.md`。
   接入时 pgx/SQL 只能留在 `internal/data`，`biz` 只持有 `KBRepo` 接口。
 
 ## Layering & dependency rules
@@ -141,7 +154,7 @@ openapi.yaml              make api 生成的 OpenAPI
   或直接 import `github.com/cloudwego/eino`、`entgo.io/ent`。
 - 禁止 `biz` import `internal/service`、`internal/data`、`internal/server`、`internal/conf`、`internal/agent`，
   或直接 import 模型 SDK、ORM、数据库驱动（`github.com/cloudwego/eino`、`entgo.io/ent`、
-  `github.com/go-sql-driver/mysql`、`modernc.org/sqlite`、`github.com/jackc/pgx`）。
+  `modernc.org/sqlite`、`github.com/jackc/pgx`）。
   `api/...` 不得用于错误 reason 枚举以外的用途。
 - 禁止 `data` import `internal/service`、`internal/server`、`internal/agent`、`api/` 下的 DTO，
   或 `github.com/cloudwego/eino`。
@@ -161,9 +174,8 @@ openapi.yaml              make api 生成的 OpenAPI
   （如 `parseUUID`），返回 `biz` 错误。
 - SSE：Web 端走 `ChatService.SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
 - service 按资源分组并注入对应领域 usecase：`FitnessService` 依赖档案/计划/训练记录三个领域用例，
-  `ChatService` 依赖 `ChatUsecase`；service 测试在 fake 仓储 + fake Agent 之上
-  构建真实 usecase 来测转换、校验与 SSE 分帧（`internal/service/fitness_test.go`、`ai_test.go`，
-  测试替身共用 `fitness_test.go` 里的一份）。
+  `ChatService` 依赖 `ChatUsecase`。当前 `internal/service` 尚无测试文件（R0 计划补齐 DTO↔DO、
+  非法输入与 SSE 分帧测试）。
 
 **biz (DO only)**（`internal/biz/`）
 
@@ -173,8 +185,8 @@ openapi.yaml              make api 生成的 OpenAPI
 - 每个 usecase 构造函数显式声明所需 repo / 端口；跨领域读模型由 `ContextLoader` 提供。
 - `ProviderSet` 注册 `NewContextLoader` 与各领域用例构造函数；`PlanGenerator` / `Coach` 实现由
   `internal/agent` 的 `ProviderSet` 提供。
-- 用例规则测试在 `internal/biz/usecase_test.go`（内存 fake repo + fake Agent），覆盖核心闭环、
-  校验错误与上下文装配。
+- 当前 `internal/biz` 尚无测试文件（R0 计划用内存 fake repo + fake Agent 补齐核心闭环、
+  校验错误与上下文装配测试）。
 
 **agent (Agent 接口实现)**（`internal/agent/`）
 
@@ -188,8 +200,9 @@ openapi.yaml              make api 生成的 OpenAPI
 - PO 是 `internal/data/ent` 生成的 `*ent.UserProfile` 等实体，转换写成 `to<Resource>DO(po)` 等自由函数；
   需要 DO → PO 时用 `to<Resource>PO`。驱动/SQL 细节不出 `data`。
 - `*Data`（`internal/data/data.go`）持有共享 `*ent.Client`：`sqlite` 分支显式用
-  `modernc.org/sqlite` + `entsql.OpenDB(dialect.SQLite, sqlDB)`（无 CGO），其他 driver 走 `ent.Open`。
-  `auto_migrate` 仅用于本地开发。
+  `modernc.org/sqlite` + `entsql.OpenDB(dialect.SQLite, sqlDB)`（无 CGO）；`postgres` 分支用
+  `pgx/v5/stdlib` + `entsql.OpenDB(dialect.Postgres, sqlDB)`；其他 driver 直接报错。
+  `auto_migrate` 仅用于本地开发，非 sqlite 开启时会打印警告。
 - 把驱动错误映射为 `biz` 错误（如 `ent.IsNotFound` → `biz.ErrProfileNotFound`）。
 - 仓储行为由驱动无关的契约测试锁定：`internal/data/contract_test.go` 的
   `runFitnessRepoContract`，SQLite 默认跑，PostgreSQL 通过 `SPOTTER_TEST_PG_DSN` 开启。
@@ -197,7 +210,7 @@ openapi.yaml              make api 生成的 OpenAPI
 
 **server**（`internal/server/`）
 
-- 构造 HTTP/gRPC server、恢复中间件、/healthz、CORS；HTTP 校验中间件调用
+- 构造 HTTP/gRPC server、恢复中间件、/healthz、CORS 白名单；HTTP 校验中间件调用
   `fieldbehavior.ValidateRequiredFields`，因此 proto 字段上的 `google.api.field_behavior = REQUIRED`
   即请求必填校验。不做翻译与业务逻辑。
 

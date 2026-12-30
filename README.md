@@ -1,5 +1,9 @@
 # Spotter · AI 健身教练
 
+> **产品形态与阶段路线以 [`ROADMAP.md`](./ROADMAP.md) 为准**：目标是单实例云端多用户
+> （PostgreSQL + 鉴权 + 用户隔离）。本文档与当前代码描述的是 R0 之前的单用户本地原型；
+> 两者冲突时按 ROADMAP 执行。
+
 Spotter 是一个移动端优先的 AI 健身闭环应用：
 
 **身体档案 → Eino 生成结构化训练计划 → 记录训练数据 → Agent 结合档案/计划/日志复盘 → 生成下一版计划**
@@ -8,27 +12,28 @@ Spotter 是一个移动端优先的 AI 健身闭环应用：
 
 - 后端：**Go 1.27 + Kratos + Eino ADK + Ent**
 - 前端：**React 19 + Vite 8 + Tailwind CSS 4 + Capacitor 8**
-- 本地存储：默认 **SQLite**，可通过环境变量切换 MySQL
+- 本地存储：开发默认 **SQLite**，生产目标 **PostgreSQL**（`internal/data` 已接入 pgx 驱动）
 
 ## 初版四张核心表
 
 | 表 | 字段 | 说明 |
 | --- | --- | --- |
 | `user_profile` | `id`, `height_cm`, `weight_kg`, `goal`, `equipment`, `days_per_week` | 单用户身体档案，注入每次 Agent 对话和计划生成 |
-| `training_plans` | `id`, `name`, `status`, `plan_json`, `created_at` | Eino 结构化输出生成的周计划；新计划生成时旧计划自动归档 |
+| `training_plans` | `id`, `name`, `status`, `plan_json`, `created_at` | Eino 结构化输出生成的周计划；新计划生成时旧计划自动归档；数据库层保证同一时间仅一条 `active` |
 | `workout_logs` | `id`, `plan_id`, `exercise`, `weight_kg`, `reps`, `rpe`, `logged_at` | 实际训练记录，进入 Agent 复盘上下文 |
 | `chat_messages` | `id`, `session_id`, `role`, `content`, `created_at` | 用户/教练对话历史 |
 
-初版按**单用户本地应用**实现：不引入 `users`、鉴权或会话表；`user_profile.id` 保留，为后续接入账号体系留出位置。
+当前（R0 之前）按**单用户本地原型**实现：不引入 `users`、鉴权或会话表；`user_profile.id` 保留，
+按 ROADMAP R0 接入最小用户系统时改为每用户一行。
 
 ## 项目结构
 
 ```text
 api/fitness/v1/              Fitness protobuf API（HTTP/SSE + gRPC）
 cmd/server/                  Kratos 入口与 Wire 注入
-configs/config.yaml          SQLite + AI Provider 配置
+configs/config.yaml          SQLite（本地）/ PostgreSQL（生产）+ AI Provider 配置
 internal/biz/                DO、Repo 接口、Usecase、Eino Agent 编排
-internal/data/               Ent PO、SQLite/MySQL Repo 实现
+internal/data/               Ent PO、SQLite/PostgreSQL Repo 实现
 internal/service/            DTO ↔ DO、SSE 流式适配
 internal/server/             HTTP/gRPC、CORS、健康检查
 web/                         React + Vite + Tailwind 移动端
@@ -74,15 +79,17 @@ DeepSeek 默认使用 `https://api.deepseek.com` 和 `deepseek-flash`。如需�
 - `deepseek`：使用 DeepSeek，默认 `deepseek-flash`
 - `mock`：强制使用确定性的本地演示模型
 
-切换 MySQL：
+切换 PostgreSQL：
 
 ```bash
-KRATOS_DATABASE_DRIVER=mysql \
-KRATOS_DATABASE_SOURCE='user:password@tcp(127.0.0.1:3306)/spotter?parseTime=True&charset=utf8mb4&loc=Local' \
+KRATOS_DATABASE_DRIVER=postgres \
+KRATOS_DATABASE_SOURCE='postgres://user:password@127.0.0.1:5432/spotter?sslmode=disable' \
+KRATOS_DATA_AUTO_MIGRATE=false \
 go run ./cmd/server -conf ./configs
 ```
 
-> `configs/config.yaml` 不包含真实密钥。生产环境应关闭 `auto_migrate` 并使用独立迁移流程。
+> `configs/config.yaml` 不包含真实密钥。生产环境必须设置 `KRATOS_DATA_AUTO_MIGRATE=false`
+> 并使用独立迁移流程（`app` schema 由 Ent 管理，与 `kb` schema 同库）。
 
 ### 2. 前端浏览器开发
 
@@ -102,9 +109,10 @@ make verify
 
 `make verify` 串联 `go test ./...`、`go build ./...`（输出到 `bin/`）和前端 `npm run build`。
 
-- 默认 SQLite 上运行 repo 契约测试（`internal/data/contract_test.go`）；设置 `SPOTTER_TEST_PG_DSN` 后，同一套用例也会对 PostgreSQL 运行（切 PG 前需先在 `internal/data` 注册 PG 驱动）。
-- `internal/service` 测试用 fake usecase 覆盖 DTO↔DO 转换、非法输入和 SSE `delta` / `final` 帧；`internal/biz` 测试用 fake repo 覆盖档案 → 计划 → 训练记录 → 对话 → 再生成计划闭环及各类校验错误。
+- 默认 SQLite 上运行 repo 契约测试（`internal/data/contract_test.go`）；设置 `SPOTTER_TEST_PG_DSN` 后，同一套用例也会对 PostgreSQL 运行（pgx 驱动已注册）。
+- 当前 `internal/agent`、`internal/data` 有测试；`internal/biz`、`internal/service`、`internal/server` 与前端尚无测试（ROADMAP R0 要求补齐 biz 用例测试与 service 测试）。
 - 前端 `ChatView` 在断流、缺少 `done` 帧或用户停止生成时回滚乐观消息并重新拉取服务端历史。
+- 后端失败时不留下孤立用户消息：`POST /v1/chat/stream` 若生成失败或连接中断，会回滚已写入的用户消息。
 
 ### 4. 验证清单
 
@@ -176,14 +184,14 @@ npx cap open android
   （`/Users/xgbt/rag-pipline`）中，M0–M6 已完成；早期规划名 `spotter-kb` 的骨架已废弃。
 - 本仓库（Go）只读 PostgreSQL 的 `active_chunks` 视图与当前生效版本的 `sections`，不执行
   KB 的 DDL/DML，也不复制迁移 SQL。
-- Go 侧读取契约（`active_chunks` 列、`rag_search_tokens` 全文查询、RRF、`metadata` 词表、
-  `read_full_section` 查询与契约测试清单）见 [`docs/kb-contract.md`](./docs/kb-contract.md)。
-- 当前 Go 侧尚未接入 KB：`internal/biz` / `internal/data` 还没有 `KBRepo` 与 pgx 实现；
-  路线见 [`ROADMAP.md`](./ROADMAP.md) 的 P1 / P2 与迭代 4。
+- Go 侧读取契约以 `ROADMAP.md` 的 K1/K2 数据要点与 `rag-pipline` 的 `active_chunks` 定义为准。
+- 当前 Go 侧尚未接入 KB：`internal/biz` / `internal/data` 还没有 `KBRepo` 与在线检索实现；
+  路线见 [`ROADMAP.md`](./ROADMAP.md) 的 K2 与 R1。
 
 ## 当前边界
 
-- 单用户本地闭环，尚未接入登录、多用户隔离和云同步。
-- Go 侧尚未接入知识库 RAG：离线管线（`rag-pipline`）已完成，在线检索/引用待 P2 接入。
+- 当前代码是 R0 之前的单用户本地原型：尚未接入登录、多用户隔离（目标见 ROADMAP R0）。
+- Go 侧尚未接入知识库 RAG：离线管线（`rag-pipline`）已完成，在线检索/引用待 K2 接入。
 - 尚未接入 Apple Health / Google Health Connect、推送提醒、图片/视频动作识别。
-- 生产发布前需要补充：鉴权、HTTPS、CORS 白名单、数据库迁移、可观测性、限流与隐私合规。
+- 生产发布前需要补充：鉴权、HTTPS、CORS 白名单（已可配置，默认 `*`）、数据库迁移、可观测性、
+  限流与隐私合规（见 ROADMAP R0 / K4）。

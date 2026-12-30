@@ -16,6 +16,8 @@ message Server {
     string network = 1;
     string addr = 2;
     google.protobuf.Duration timeout = 3;
+    // 逗号分隔的跨域来源白名单；空或 "*" 表示放行任意来源（仅本地开发）。生产环境应改为具体域名。
+    string allowed_origins = 4;
   }
   message GRPC {
     string network = 1;
@@ -28,7 +30,7 @@ message Server {
 
 message Data {
   message Database {
-    // 注册到 database/sql 的驱动名，例如 "mysql"。
+    // 数据库方言：sqlite（本地开发默认）或 postgres（生产目标）。
     string driver = 1;
     // 驱动对应的 DSN；不要把凭证提交到版本库。
     string source = 2;
@@ -53,6 +55,7 @@ message AI {
   string chat_model = 4;
   // 为空时复用 chat_model。
   string plan_model = 5;
+  // 计划生成等非流式模型调用的超时；流式对话不套用该值（不设 60s 写超时，SDK 默认 5 分钟）。
   google.protobuf.Duration timeout = 6;
   float temperature = 7;
 }

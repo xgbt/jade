@@ -7,8 +7,8 @@
 > 用户、限流、配额、预算与分发。
 >
 > 参考：[`docs/soma-business-domains.md`](soma-business-domains.md)（Soma 领域与需求梳理，表格中的
-> “Soma”均指该文档）；KB 读取契约见 [`docs/kb-contract.md`](kb-contract.md)。
-> 技术栈、分层规则与命令见 [`AGENTS.md`](../AGENTS.md)。
+> “Soma”均指该文档）。技术栈、分层规则与命令见 [`../AGENTS.md`](../AGENTS.md)。
+> 知识库读取契约以下文 K1/K2 数据要点与 `rag-pipline` 的 `active_chunks` 定义为准。
 
 ## 0. 定位与原则
 
@@ -98,8 +98,8 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
 - **训练记录与带练**：训练记录是扁平条目，没有训练会话、组数、侧别、确定性容量计算
 - **饮食 / 身体 / 能量**：完全没有
 - **进展**：没有确定性聚合与趋势
-- **数据主权**：无导出/导入，无受控写入生命周期；tests 覆盖存在缺口（`internal/biz`
-  的 `usecase_test.go` 已删除，`internal/service` 无测试）
+- **数据主权**：无导出/导入，无受控写入生命周期；测试覆盖存在缺口（`internal/biz`、
+  `internal/service` 尚无测试）
 - **知识库（K）**：Go 侧尚未接入：没有 `KBRepo`、混合检索、Rerank、按需读全文和 SSE 引用溯源；
   Python 侧黄金集仍是首版、真实语料只有 20 篇 smoke 样本，没有 50–100 篇精选语料与版权 manifest；
   离线评测只有 Recall@5/MRR，没有 Faithfulness 对照与 CI 阈值
@@ -421,14 +421,14 @@ Apple 健康 / Health Connect 导入适配列为触发项（移动端平台确�
 ## 4. 并行工作流 K：知识库 RAG
 
 > 离线侧由独立 Python 仓库 `rag-pipline`（`/Users/xgbt/rag-pipline`）承载，M0–M6 已完成；
-> Go 侧读取契约见 [`docs/kb-contract.md`](kb-contract.md)。早期 `spotter-kb` 不再作为 owner。
+> 读取契约以下方数据要点为准。早期 `spotter-kb` 不再作为 owner。
 
 ### K1 数据契约与离线 RAG（第 1–2 周；离线管线已完成，语料待补）
 
 **核心交付**：
 
 - 把高质量知识稳定写入 pgvector：`rag-pipline` M0–M6 + 20 篇 smoke 样本 + 36 题金标；
-  Go 只读契约文档已就绪
+  Go 只读契约以下方数据要点为准
 - 真实语料扩到 **50–100 篇**并补来源/版权 manifest（当前 `rag_sources/manifest.json` 只有 20 篇
   smoke 样本的标题/格式/校验和，没有版权与 URL 字段；KB 表也还没有 `publisher` / `source_url` /
   `language` 字段）
@@ -437,7 +437,7 @@ Apple 健康 / Health Connect 导入适配列为触发项（移动端平台确�
 - 是否需要全局 `kb_version` / canary：若 Demo 需要整库原子切换再补；否则维持单文档版本，在在线
   trace 记录各引用切片的 `version_id`
 
-**数据契约要点**（完整定义见 `docs/kb-contract.md`）：
+**数据契约要点**：
 
 - `docs` / `doc_versions` / `sections` / `chunks` 由 Python 独占写入；只读视图 `active_chunks`
   是 Go 的新常检索入口，只暴露 `docs.active_version_id` 对应版本中 `is_active = true` 的切片

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	v1 "github.com/xgbt/spotter/api/fitness/v1"
@@ -16,6 +17,7 @@ var (
 	ErrPlanNotFound   = errors.NotFound(v1.ErrorReason_ERROR_REASON_PLAN_NOT_FOUND.String(), "训练计划不存在")
 	ErrPlanInvalid    = errors.BadRequest(v1.ErrorReason_ERROR_REASON_PLAN_INVALID.String(), "训练计划参数无效")
 	ErrPlanGeneration = errors.InternalServer(v1.ErrorReason_ERROR_REASON_PLAN_GENERATION_FAILED.String(), "生成训练计划失败")
+	ErrPlanConflict   = errors.Conflict(v1.ErrorReason_ERROR_REASON_PLAN_CONFLICT.String(), "已有训练计划正在生成，请稍后再试")
 )
 
 const (
@@ -67,6 +69,8 @@ type TrainingPlanUsecase struct {
 	opts      *RepoOptions
 	context   *ContextLoader
 	generator PlanGenerator
+	// generating 标记本实例内是否有生成任务在跑，避免并发请求同时调用模型并互相覆盖生效计划。
+	generating atomic.Bool
 }
 
 func NewTrainingPlanUsecase(opts *RepoOptions, context *ContextLoader, generator PlanGenerator) *TrainingPlanUsecase {
@@ -89,6 +93,11 @@ func (uc *TrainingPlanUsecase) GetPlan(ctx context.Context, id uuid.UUID) (*Trai
 
 // GeneratePlan 生成并激活新计划，旧计划自动归档。
 func (uc *TrainingPlanUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan, error) {
+	if !uc.generating.CompareAndSwap(false, true) {
+		return nil, ErrPlanConflict
+	}
+	defer uc.generating.Store(false)
+
 	agentCtx, err := uc.context.Load(ctx)
 	if err != nil {
 		return nil, err
@@ -96,10 +105,12 @@ func (uc *TrainingPlanUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan,
 
 	spec, err := uc.generator.GeneratePlan(ctx, agentCtx)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
+		// 底层模型错误只作为 cause 记录，不拼进返回给客户端的 message。
+		return nil, ErrPlanGeneration.WithCause(err)
 	}
 	if err := spec.Validate(); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrPlanGeneration, err)
+		// 模型产出未通过领域校验，属于生成失败；具体规则作为 cause 记录，不透出给客户端。
+		return nil, ErrPlanGeneration.WithCause(err)
 	}
 
 	return uc.opts.TrainingPlanRepo.CreateActivePlan(ctx, toTrainingPlan(spec))
@@ -120,7 +131,7 @@ func toTrainingPlan(spec *PlanSpec) *TrainingPlan {
 // Validate 校验计划规格；规则与 agent 侧的 JSON Schema 约束保持一致。
 func (s *PlanSpec) Validate() error {
 	if s == nil || strings.TrimSpace(s.Name) == "" {
-		return ErrPlanInvalid
+		return fmt.Errorf("%w: 计划名称不能为空", ErrPlanInvalid)
 	}
 	if len(s.Days) == 0 || len(s.Days) > 7 {
 		return fmt.Errorf("%w: 训练日数量需在 1-7 之间", ErrPlanInvalid)

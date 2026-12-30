@@ -55,8 +55,8 @@ export function ProfileView({ profile, saving, onSave }: ProfileViewProps) {
       </div>
 
       <div className="mt-4 rounded-[22px] border border-spotter-900/6 bg-white/55 p-4 text-xs leading-5 text-spotter-900/45">
-        Spotter 初版采用单用户本地模式：身体档案、训练计划、训练记录和对话历史分别保存在
-        user_profile、training_plans、workout_logs、chat_messages 四张核心表中。
+        当前是单用户原型（目标形态见 ROADMAP：单实例云端多用户）：身体档案、训练计划、训练记录
+        和对话历史分别保存在 user_profile、training_plans、workout_logs、chat_messages 四张核心表中。
       </div>
     </div>
   )

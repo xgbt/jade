@@ -2,6 +2,7 @@ package server
 
 import (
 	stdhttp "net/http"
+	"strings"
 
 	v1 "github.com/xgbt/spotter/api/fitness/v1"
 	"github.com/xgbt/spotter/internal/conf"
@@ -15,6 +16,7 @@ import (
 )
 
 func NewHTTPServer(c *conf.Server, fitness *service.FitnessService, chat *service.ChatService) *http.Server {
+	allowedOrigins := parseAllowedOrigins(c.GetHttp().GetAllowedOrigins())
 	var opts = []http.ServerOption{
 		http.Middleware(
 			recovery.Recovery(),
@@ -27,7 +29,7 @@ func NewHTTPServer(c *conf.Server, fitness *service.FitnessService, chat *servic
 				return nil
 			}),
 		),
-		http.Filter(corsFilter),
+		http.Filter(corsFilter(allowedOrigins)),
 	}
 	if c.Http.Network != "" {
 		opts = append(opts, http.Network(c.Http.Network))
@@ -49,15 +51,48 @@ func NewHTTPServer(c *conf.Server, fitness *service.FitnessService, chat *servic
 	return srv
 }
 
-func corsFilter(next stdhttp.Handler) stdhttp.Handler {
-	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type,Accept,Authorization")
-		if r.Method == stdhttp.MethodOptions {
-			w.WriteHeader(stdhttp.StatusNoContent)
-			return
+// parseAllowedOrigins 解析逗号分隔的跨域白名单；空值或 "*" 表示放行任意来源。
+func parseAllowedOrigins(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "*" {
+		return []string{"*"}
+	}
+	var origins []string
+	for _, part := range strings.Split(raw, ",") {
+		if origin := strings.TrimSpace(part); origin != "" {
+			origins = append(origins, origin)
 		}
-		next.ServeHTTP(w, r)
-	})
+	}
+	if len(origins) == 0 {
+		return []string{"*"}
+	}
+	return origins
+}
+
+// corsFilter 按白名单回显允许的 Origin；未命中时不设置 CORS 头，浏览器会拒绝跨域读取。
+func corsFilter(allowedOrigins []string) func(stdhttp.Handler) stdhttp.Handler {
+	allowAll := len(allowedOrigins) == 1 && allowedOrigins[0] == "*"
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	for _, origin := range allowedOrigins {
+		allowed[origin] = struct{}{}
+	}
+	return func(next stdhttp.Handler) stdhttp.Handler {
+		return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+			if origin := r.Header.Get("Origin"); origin != "" {
+				if allowAll {
+					w.Header().Set("Access-Control-Allow-Origin", "*")
+				} else if _, ok := allowed[origin]; ok {
+					w.Header().Set("Access-Control-Allow-Origin", origin)
+					w.Header().Add("Vary", "Origin")
+				}
+			}
+			w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type,Accept,Authorization")
+			if r.Method == stdhttp.MethodOptions {
+				w.WriteHeader(stdhttp.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }

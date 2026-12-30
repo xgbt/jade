@@ -16,6 +16,9 @@ import (
 var (
 	ErrChatInvalid = errors.BadRequest(v1.ErrorReason_ERROR_REASON_CHAT_INVALID.String(), "对话消息无效")
 	ErrChatFailed  = errors.InternalServer(v1.ErrorReason_ERROR_REASON_CHAT_FAILED.String(), "AI 教练暂时无法回复")
+
+	// ErrChatEmptyReply 仅作为错误 cause 用于诊断，不直接返回给客户端。
+	ErrChatEmptyReply = fmt.Errorf("coach returned empty reply")
 )
 
 const (
@@ -38,6 +41,7 @@ type ChatMessage struct {
 
 type ChatMessageRepo interface {
 	AppendChatMessage(context.Context, *ChatMessage) (*ChatMessage, error)
+	DeleteChatMessage(context.Context, uuid.UUID) error
 	ListChatMessages(context.Context, string, int) ([]*ChatMessage, error)
 }
 
@@ -61,6 +65,8 @@ func (uc *ChatUsecase) ListChatMessages(ctx context.Context, sessionID string, l
 
 // Chat 持久化用户消息，把档案/计划/训练记录上下文注入 Agent，
 // 流式返回增量内容，并持久化最终的助手回复。
+// 若 Agent 调用失败、未产出回复或客户端中途断开，会回滚已写入的用户消息，
+// 避免历史里留下没有回复的孤立提问（失败后客户端重试不会重复堆积）。
 func (uc *ChatUsecase) Chat(
 	ctx context.Context,
 	sessionID string,
@@ -70,7 +76,7 @@ func (uc *ChatUsecase) Chat(
 	sessionID = normalizeSessionID(sessionID)
 	content = strings.TrimSpace(content)
 	if content == "" || utf8.RuneCountInString(content) > maxChatInputLength {
-		return nil, ErrChatInvalid
+		return nil, fmt.Errorf("%w: 消息不能为空且不超过 %d 字", ErrChatInvalid, maxChatInputLength)
 	}
 
 	agentCtx, err := uc.context.Load(ctx)
@@ -78,16 +84,22 @@ func (uc *ChatUsecase) Chat(
 		return nil, err
 	}
 
-	if _, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
+	userMessage, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleUser,
 		Content:   content,
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err
+	}
+	rollbackUserMessage := func() {
+		// 失败路径可能由客户端断开触发，ctx 已取消，清理需用独立上下文。
+		_ = uc.opts.ChatMessageRepo.DeleteChatMessage(context.WithoutCancel(ctx), userMessage.ID)
 	}
 
 	history, err := uc.opts.ChatMessageRepo.ListChatMessages(ctx, sessionID, defaultChatLimit)
 	if err != nil {
+		rollbackUserMessage()
 		return nil, err
 	}
 
@@ -97,18 +109,25 @@ func (uc *ChatUsecase) Chat(
 		UserContent:  content,
 	}, emit)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrChatFailed, err)
+		rollbackUserMessage()
+		return nil, ErrChatFailed.WithCause(err)
 	}
 	reply = strings.TrimSpace(reply)
 	if reply == "" {
-		return nil, ErrChatFailed
+		rollbackUserMessage()
+		return nil, ErrChatFailed.WithCause(ErrChatEmptyReply)
 	}
 
-	return uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
+	assistant, err := uc.opts.ChatMessageRepo.AppendChatMessage(ctx, &ChatMessage{
 		SessionID: sessionID,
 		Role:      ChatRoleAssistant,
 		Content:   reply,
 	})
+	if err != nil {
+		rollbackUserMessage()
+		return nil, err
+	}
+	return assistant, nil
 }
 
 // normalizeSessionID 归一化会话 ID；按 rune 截断避免切坏多字节字符。

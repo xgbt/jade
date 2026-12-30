@@ -85,7 +85,7 @@ func (uc *WorkoutLogUsecase) DeleteWorkoutLog(ctx context.Context, id uuid.UUID)
 // Validate 校验训练记录字段范围；nil 接收者视为无效。
 func (l *WorkoutLog) Validate() error {
 	if l == nil {
-		return ErrWorkoutInvalid
+		return fmt.Errorf("%w: 训练记录不能为空", ErrWorkoutInvalid)
 	}
 	if strings.TrimSpace(l.Exercise) == "" || utf8.RuneCountInString(l.Exercise) > 80 {
 		return fmt.Errorf("%w: 动作名称不能为空且不超过 80 字", ErrWorkoutInvalid)

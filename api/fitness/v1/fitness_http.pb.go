@@ -33,6 +33,7 @@ type FitnessServiceHTTPServer interface {
 	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
 	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
 	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	// 已有生成任务在并发执行时，后到的请求返回 ABORTED。
 	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
@@ -229,6 +230,7 @@ type FitnessServiceHTTPClient interface {
 	DeleteWorkoutLog(ctx context.Context, req *DeleteWorkoutLogRequest, opts ...http.CallOption) (rsp *DeleteWorkoutLogResponse, err error)
 	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
 	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	// 已有生成任务在并发执行时，后到的请求返回 ABORTED。
 	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *GenerateTrainingPlanResponse, err error)
 	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(ctx context.Context, req *GetProfileRequest, opts ...http.CallOption) (rsp *GetProfileResponse, err error)
@@ -287,6 +289,7 @@ func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in 
 
 // GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
 // 将之前的生效计划归档，并把新计划保存为生效状态。
+// 已有生成任务在并发执行时，后到的请求返回 ABORTED。
 func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*GenerateTrainingPlanResponse, error) {
 	var out GenerateTrainingPlanResponse
 	pattern := "/v1/fitness/plans/generate"
@@ -398,6 +401,8 @@ type ChatServiceHTTPServer interface {
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+	// 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+	// 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
 	SendChatMessage(*SendChatMessageRequest, ChatService_SendChatMessageServer) error
 }
 
@@ -456,6 +461,8 @@ type ChatServiceHTTPClient interface {
 	ListChatMessages(ctx context.Context, req *ListChatMessagesRequest, opts ...http.CallOption) (rsp *ListChatMessagesResponse, err error)
 	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+	// 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+	// 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
 	SendChatMessage(ctx context.Context, req *SendChatMessageRequest, opts ...http.CallOption) (ChatService_SendChatMessageClient, error)
 }
 
@@ -498,6 +505,8 @@ func (c *ChatServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *Li
 
 // SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 // 通过 SSE 流式输出助手增量内容，并持久化最终回复。
+// 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+// 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
 func (c *ChatServiceHTTPClientImpl) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...http.CallOption) (ChatService_SendChatMessageClient, error) {
 	pattern := "/v1/chat/stream"
 	path := http.BuildPath(pattern, in)

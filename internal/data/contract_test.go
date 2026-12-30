@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xgbt/spotter/internal/biz"
+	"github.com/xgbt/spotter/internal/data/ent"
 
 	"github.com/google/uuid"
 )
@@ -199,5 +200,29 @@ func runFitnessRepoContract(t *testing.T, newData func(t *testing.T) *Data) {
 	otherMessages, err := chat.ListChatMessages(ctx, "other", 10)
 	if err != nil || len(otherMessages) != 1 || otherMessages[0].ID != otherMessage.ID {
 		t.Fatalf("ListChatMessages(other) = %+v, %v", otherMessages, err)
+	}
+
+	// --- 对话消息：失败回滚依赖的删除语义（存在则删、不存在也幂等） ---
+	if err := chat.DeleteChatMessage(ctx, defaultMessages[0].ID); err != nil {
+		t.Fatalf("DeleteChatMessage() error = %v", err)
+	}
+	if err := chat.DeleteChatMessage(ctx, defaultMessages[0].ID); err != nil {
+		t.Fatalf("DeleteChatMessage(missing) error = %v, want idempotent nil", err)
+	}
+	afterDelete, err := chat.ListChatMessages(ctx, "default", 10)
+	if err != nil || len(afterDelete) != 2 || afterDelete[0].Content != "第二条" {
+		t.Fatalf("ListChatMessages(after delete) = %+v, %v", afterDelete, err)
+	}
+
+	// --- 计划：数据库层保证同一时间只有一条 active 计划 ---
+	// 直接绕过 Repo 尝试再插入一条 active，应被部分唯一索引拒绝。
+	if _, err := data.db.TrainingPlan.Create().
+		SetName("并发写入").
+		SetStatus(biz.TrainingPlanStatusActive).
+		SetPlanJSON([]byte(`{}`)).
+		Save(ctx); err == nil {
+		t.Fatal("inserting a second active plan succeeded, want unique constraint error")
+	} else if !ent.IsConstraintError(err) {
+		t.Fatalf("inserting a second active plan error = %v, want constraint error", err)
 	}
 }

@@ -1,19 +1,24 @@
 server:
   http:
     addr: 0.0.0.0:8000
+    # 单次请求（含响应写入）的总超时；SSE 流式 RPC 由 Kratos 豁免该超时。
     timeout: 60s
+    # 逗号分隔的跨域来源白名单；"*" 放行任意来源，仅用于本地开发。生产环境改为具体域名。
+    allowed_origins: "${HTTP_ALLOWED_ORIGINS:*}"
   grpc:
     addr: 0.0.0.0:9000
     timeout: 60s
 data:
   database:
-    # Local development defaults to SQLite so the four-table loop runs without
-    # an external service. Override with KRATOS_DATABASE_DRIVER /
-    # KRATOS_DATABASE_SOURCE in production (for example MySQL).
+    # 本地开发默认 SQLite，不需要外部服务；生产目标为 PostgreSQL，使用
+    # KRATOS_DATABASE_DRIVER=postgres 与 KRATOS_DATABASE_SOURCE=postgres://... 覆盖。
+    # 支持的 driver：sqlite、postgres。
     driver: "${DATABASE_DRIVER:sqlite}"
     source: "${DATABASE_SOURCE:file:spotter.db?cache=shared&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)}"
     debug: false
-    auto_migrate: true
+    # 启动时按 ent schema 自动建表/加索引；只面向本地开发。生产环境用
+    # KRATOS_DATA_AUTO_MIGRATE=false 关闭，并改为显式执行迁移。
+    auto_migrate: "${DATA_AUTO_MIGRATE:true}"
 ai:
   # auto: use DeepSeek when KRATOS_AI_API_KEY is set, otherwise use the
   # deterministic local demo model. Explicit values: auto, deepseek, mock.
@@ -24,5 +29,6 @@ ai:
   api_key: "${AI_API_KEY:}"
   chat_model: "${AI_CHAT_MODEL:}"
   plan_model: "${AI_PLAN_MODEL:}"
+  # 计划生成等非流式模型调用的超时；流式对话不套用该值。
   timeout: 60s
   temperature: 0.35

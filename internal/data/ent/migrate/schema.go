@@ -49,6 +49,14 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{TrainingPlansColumns[2], TrainingPlansColumns[4]},
 			},
+			{
+				Name:    "trainingplan_status",
+				Unique:  true,
+				Columns: []*schema.Column{TrainingPlansColumns[2]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status = 'active'",
+				},
+			},
 		},
 	}
 	// UserProfileColumns holds the columns for the "user_profile" table.

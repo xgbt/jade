@@ -190,7 +190,8 @@ type AI struct {
 	// 为空时使用 deepseek-flash。
 	ChatModel string `protobuf:"bytes,4,opt,name=chat_model,json=chatModel,proto3" json:"chat_model,omitempty"`
 	// 为空时复用 chat_model。
-	PlanModel     string               `protobuf:"bytes,5,opt,name=plan_model,json=planModel,proto3" json:"plan_model,omitempty"`
+	PlanModel string `protobuf:"bytes,5,opt,name=plan_model,json=planModel,proto3" json:"plan_model,omitempty"`
+	// 计划生成等非流式模型调用的超时；流式对话不套用该值（不设 60s 写超时，SDK 默认 5 分钟）。
 	Timeout       *durationpb.Duration `protobuf:"bytes,6,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	Temperature   float32              `protobuf:"fixed32,7,opt,name=temperature,proto3" json:"temperature,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -277,12 +278,14 @@ func (x *AI) GetTemperature() float32 {
 }
 
 type Server_HTTP struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Network       string                 `protobuf:"bytes,1,opt,name=network,proto3" json:"network,omitempty"`
-	Addr          string                 `protobuf:"bytes,2,opt,name=addr,proto3" json:"addr,omitempty"`
-	Timeout       *durationpb.Duration   `protobuf:"bytes,3,opt,name=timeout,proto3" json:"timeout,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Network string                 `protobuf:"bytes,1,opt,name=network,proto3" json:"network,omitempty"`
+	Addr    string                 `protobuf:"bytes,2,opt,name=addr,proto3" json:"addr,omitempty"`
+	Timeout *durationpb.Duration   `protobuf:"bytes,3,opt,name=timeout,proto3" json:"timeout,omitempty"`
+	// 逗号分隔的跨域来源白名单；空或 "*" 表示放行任意来源（仅本地开发）。生产环境应改为具体域名。
+	AllowedOrigins string `protobuf:"bytes,4,opt,name=allowed_origins,json=allowedOrigins,proto3" json:"allowed_origins,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Server_HTTP) Reset() {
@@ -334,6 +337,13 @@ func (x *Server_HTTP) GetTimeout() *durationpb.Duration {
 		return x.Timeout
 	}
 	return nil
+}
+
+func (x *Server_HTTP) GetAllowedOrigins() string {
+	if x != nil {
+		return x.AllowedOrigins
+	}
+	return ""
 }
 
 type Server_GRPC struct {
@@ -398,7 +408,7 @@ func (x *Server_GRPC) GetTimeout() *durationpb.Duration {
 
 type Data_Database struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 注册到 database/sql 的驱动名，例如 "mysql"。
+	// 数据库方言：sqlite（本地开发默认）或 postgres（生产目标）。
 	Driver string `protobuf:"bytes,1,opt,name=driver,proto3" json:"driver,omitempty"`
 	// 驱动对应的 DSN；不要把凭证提交到版本库。
 	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
@@ -477,14 +487,15 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\tBootstrap\x12*\n" +
 	"\x06server\x18\x01 \x01(\v2\x12.kratos.api.ServerR\x06server\x12$\n" +
 	"\x04data\x18\x02 \x01(\v2\x10.kratos.api.DataR\x04data\x12\x1e\n" +
-	"\x02ai\x18\x03 \x01(\v2\x0e.kratos.api.AIR\x02ai\"\xb8\x02\n" +
+	"\x02ai\x18\x03 \x01(\v2\x0e.kratos.api.AIR\x02ai\"\xe2\x02\n" +
 	"\x06Server\x12+\n" +
 	"\x04http\x18\x01 \x01(\v2\x17.kratos.api.Server.HTTPR\x04http\x12+\n" +
-	"\x04grpc\x18\x02 \x01(\v2\x17.kratos.api.Server.GRPCR\x04grpc\x1ai\n" +
+	"\x04grpc\x18\x02 \x01(\v2\x17.kratos.api.Server.GRPCR\x04grpc\x1a\x92\x01\n" +
 	"\x04HTTP\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12\x12\n" +
 	"\x04addr\x18\x02 \x01(\tR\x04addr\x123\n" +
-	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x1ai\n" +
+	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12'\n" +
+	"\x0fallowed_origins\x18\x04 \x01(\tR\x0eallowedOrigins\x1ai\n" +
 	"\x04GRPC\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12\x12\n" +
 	"\x04addr\x18\x02 \x01(\tR\x04addr\x123\n" +

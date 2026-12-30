@@ -4,7 +4,7 @@ import { CheckIcon, SparklesIcon } from './Icons'
 
 const GOALS = ['减脂塑形', '增肌增重', '提升力量', '改善体态', '提升体能']
 const EQUIPMENT_OPTIONS = ['自重', '哑铃', '杠铃', '弹力带', '健身房器械']
-const DAYS = [2, 3, 4, 5]
+const DAYS = [1, 2, 3, 4, 5, 6, 7]
 
 interface ProfileFormProps {
   initial?: UserProfile | null

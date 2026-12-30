@@ -34,21 +34,23 @@ const (
 	ErrorReason_ERROR_REASON_WORKOUT_INVALID        ErrorReason = 7
 	ErrorReason_ERROR_REASON_CHAT_INVALID           ErrorReason = 8
 	ErrorReason_ERROR_REASON_CHAT_FAILED            ErrorReason = 9
+	ErrorReason_ERROR_REASON_PLAN_CONFLICT          ErrorReason = 10
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "ERROR_REASON_UNSPECIFIED",
-		1: "ERROR_REASON_PROFILE_NOT_FOUND",
-		2: "ERROR_REASON_PROFILE_INVALID",
-		3: "ERROR_REASON_PLAN_NOT_FOUND",
-		4: "ERROR_REASON_PLAN_INVALID",
-		5: "ERROR_REASON_PLAN_GENERATION_FAILED",
-		6: "ERROR_REASON_WORKOUT_NOT_FOUND",
-		7: "ERROR_REASON_WORKOUT_INVALID",
-		8: "ERROR_REASON_CHAT_INVALID",
-		9: "ERROR_REASON_CHAT_FAILED",
+		0:  "ERROR_REASON_UNSPECIFIED",
+		1:  "ERROR_REASON_PROFILE_NOT_FOUND",
+		2:  "ERROR_REASON_PROFILE_INVALID",
+		3:  "ERROR_REASON_PLAN_NOT_FOUND",
+		4:  "ERROR_REASON_PLAN_INVALID",
+		5:  "ERROR_REASON_PLAN_GENERATION_FAILED",
+		6:  "ERROR_REASON_WORKOUT_NOT_FOUND",
+		7:  "ERROR_REASON_WORKOUT_INVALID",
+		8:  "ERROR_REASON_CHAT_INVALID",
+		9:  "ERROR_REASON_CHAT_FAILED",
+		10: "ERROR_REASON_PLAN_CONFLICT",
 	}
 	ErrorReason_value = map[string]int32{
 		"ERROR_REASON_UNSPECIFIED":            0,
@@ -61,6 +63,7 @@ var (
 		"ERROR_REASON_WORKOUT_INVALID":        7,
 		"ERROR_REASON_CHAT_INVALID":           8,
 		"ERROR_REASON_CHAT_FAILED":            9,
+		"ERROR_REASON_PLAN_CONFLICT":          10,
 	}
 )
 
@@ -96,7 +99,7 @@ var File_fitness_v1_error_reason_proto protoreflect.FileDescriptor
 const file_fitness_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
 	"\x1dfitness/v1/error_reason.proto\x12\n" +
-	"fitness.v1*\xdd\x02\n" +
+	"fitness.v1*\xfd\x02\n" +
 	"\vErrorReason\x12\x1c\n" +
 	"\x18ERROR_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eERROR_REASON_PROFILE_NOT_FOUND\x10\x01\x12 \n" +
@@ -107,7 +110,9 @@ const file_fitness_v1_error_reason_proto_rawDesc = "" +
 	"\x1eERROR_REASON_WORKOUT_NOT_FOUND\x10\x06\x12 \n" +
 	"\x1cERROR_REASON_WORKOUT_INVALID\x10\a\x12\x1d\n" +
 	"\x19ERROR_REASON_CHAT_INVALID\x10\b\x12\x1c\n" +
-	"\x18ERROR_REASON_CHAT_FAILED\x10\tB+Z)github.com/xgbt/spotter/api/fitness/v1;v1b\x06proto3"
+	"\x18ERROR_REASON_CHAT_FAILED\x10\t\x12\x1e\n" +
+	"\x1aERROR_REASON_PLAN_CONFLICT\x10\n" +
+	"B+Z)github.com/xgbt/spotter/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_error_reason_proto_rawDescOnce sync.Once

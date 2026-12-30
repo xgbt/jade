@@ -128,8 +128,12 @@ func newDeepSeekModel(c *conf.AI, structuredPlan bool) (model.BaseChatModel, err
 		APIKey:      c.GetApiKey(),
 		BaseURL:     baseURL,
 		Model:       modelName,
-		Timeout:     timeout,
 		Temperature: temperature,
+	}
+	if structuredPlan {
+		// 非流式计划生成按配置超时；流式对话不设总时长上限（SDK 默认 5 分钟），
+		// 避免长回复被总超时截断。
+		cfg.Timeout = timeout
 	}
 	if structuredPlan {
 		cfg.ResponseFormatType = deepseek.ResponseFormatTypeJSONObject
@@ -164,12 +168,8 @@ func (a *einoFitnessAgent) Chat(
 		}
 		output := event.Output.MessageOutput
 		if output.IsStreaming && output.MessageStream != nil {
-			chunk, err := forwardMessageStream(output.MessageStream, emit, &full)
-			if err != nil {
+			if err := forwardMessageStream(output.MessageStream, emit, &full); err != nil {
 				return "", err
-			}
-			if chunk {
-				continue
 			}
 			continue
 		}
@@ -188,21 +188,21 @@ func forwardMessageStream(
 	stream *schema.StreamReader[*schema.Message],
 	emit func(string) error,
 	full *strings.Builder,
-) (bool, error) {
+) error {
 	defer stream.Close()
 	for {
 		chunk, err := stream.Recv()
 		if err == io.EOF {
-			return false, nil
+			return nil
 		}
 		if err != nil {
-			return false, err
+			return err
 		}
 		if chunk == nil || chunk.Content == "" {
 			continue
 		}
 		if err := emit(chunk.Content); err != nil {
-			return false, err
+			return err
 		}
 		full.WriteString(chunk.Content)
 	}

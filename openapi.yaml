@@ -36,6 +36,8 @@ paths:
             description: |-
                 SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
                  通过 SSE 流式输出助手增量内容，并持久化最终回复。
+                 流式响应每个事件帧都带 delta；最终帧带 done=true 与已持久化的助手消息。
+                 若生成失败或未产生任何回复，用户消息会回滚，不在历史中留下孤立提问。
             operationId: ChatService_SendChatMessage
             requestBody:
                 content:
@@ -76,6 +78,7 @@ paths:
             description: |-
                 GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
                  将之前的生效计划归档，并把新计划保存为生效状态。
+                 已有生成任务在并发执行时，后到的请求返回 ABORTED。
             operationId: FitnessService_GenerateTrainingPlan
             requestBody:
                 content:
@@ -384,6 +387,7 @@ components:
                     format: double
                 loggedAt:
                     type: string
+                    description: 实际训练发生时间；留空时由服务端填当前时间，填写后按给定时间保存（用于补录历史训练）。
                     format: date-time
 tags:
     - name: ChatService
@@ -391,4 +395,4 @@ tags:
     - name: FitnessService
       description: |-
         FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
-         在加入鉴权之前，它有意保持单档案设计。
+         当前按单用户本地应用实现，尚无鉴权与多用户隔离（见 ROADMAP.md R0）。

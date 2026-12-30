@@ -2,12 +2,14 @@ package data
 
 import (
 	"context"
+	stdSQL "database/sql"
 	"os"
 	"testing"
 
 	"github.com/xgbt/spotter/internal/data/ent"
 
 	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
 )
 
 // TestFitnessRepoContractPostgres 对 PostgreSQL 运行同一套驱动无关的仓储契约测试。
@@ -16,8 +18,7 @@ import (
 //	SPOTTER_TEST_PG_DSN='postgres://user:pass@localhost:5432/spotter_test?sslmode=disable' \
 //	    go test ./internal/data -run TestFitnessRepoContractPostgres -v
 //
-// DSN 必须指向一次性测试库。internal/data 切换到 PostgreSQL（见 ROADMAP.md）时，
-// 注册 PostgreSQL 驱动（例如 pgx stdlib），并继续用本测试作为契约门禁。
+// DSN 必须指向一次性测试库。
 func TestFitnessRepoContractPostgres(t *testing.T) {
 	dsn := os.Getenv("SPOTTER_TEST_PG_DSN")
 	if dsn == "" {
@@ -25,10 +26,11 @@ func TestFitnessRepoContractPostgres(t *testing.T) {
 	}
 	runFitnessRepoContract(t, func(t *testing.T) *Data {
 		t.Helper()
-		client, err := ent.Open(dialect.Postgres, dsn)
+		sqlDB, err := stdSQL.Open("pgx", dsn)
 		if err != nil {
-			t.Fatalf("open postgres (register a PostgreSQL driver in internal/data first): %v", err)
+			t.Fatalf("open postgres: %v", err)
 		}
+		client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, sqlDB)))
 		t.Cleanup(func() {
 			_ = client.Close()
 		})
