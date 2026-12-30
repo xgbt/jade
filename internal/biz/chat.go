@@ -41,7 +41,6 @@ type ChatMessageRepo interface {
 	ListChatMessages(context.Context, string, int) ([]*ChatMessage, error)
 }
 
-// ChatUsecase 负责教练会话的消息持久化与流式对话编排。
 type ChatUsecase struct {
 	messages ChatMessageRepo
 	context  *ContextLoader

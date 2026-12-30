@@ -78,7 +78,7 @@ openapi.yaml              make api 生成的 OpenAPI
   `internal/data` 有测试断言 schema 仅有这四张表——新增表会打破它，需同步评估。
 - 用例按领域对象/业务拆分（`internal/biz/` 单包多文件）：`profile.go`（`UserProfileUsecase`）、
   `plan.go`（`TrainingPlanUsecase`）、`workout.go`（`WorkoutLogUsecase`）、`chat.go`（`ChatUsecase`）；
-  `coach_context.go` 的 `ContextLoader` 统一装配计划生成与对话共用的档案/生效计划/近期日志读模型。
+  `agent.go` 的 `ContextLoader` 统一装配计划生成与对话共用的档案/生效计划/近期日志读模型。
 - `TrainingPlanUsecase.GeneratePlan`：`ContextLoader.Load`（日志 30 条）→ `PlanGenerator.GeneratePlan` →
   `PlanSpec.Validate` → 包装为 `TrainingPlan` 保存为生效计划（旧计划归档）。
 - `ChatUsecase.Chat`：`ContextLoader.Load` 组装档案/计划/训练记录上下文，调用 `Coach.Chat`，
