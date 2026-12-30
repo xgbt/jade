@@ -114,10 +114,10 @@ make verify
 
 ```bash
 KRATOS_AI_PROVIDER=deepseek KRATOS_AI_API_KEY=sk-... go run ./cmd/server -conf ./configs
-curl -N -X POST http://localhost:8000/v1/ai/chat/stream \
+curl -N -X POST http://localhost:8000/v1/chat/stream \
   -H 'Content-Type: application/json' \
   -d '{"session_id":"default","content":"复盘我的最近训练，给出下周建议"}'
-curl -X POST http://localhost:8000/v1/ai/plan/generate \
+curl -X POST http://localhost:8000/v1/fitness/plans/generate \
   -H 'Content-Type: application/json' -d '{}'
 ```
 
@@ -152,14 +152,14 @@ npx cap open android
 | --- | --- | --- |
 | `GET` | `/v1/fitness/profile` | 获取身体档案 |
 | `PUT` | `/v1/fitness/profile` | 首次创建或更新身体档案 |
-| `POST` | `/v1/ai/plan/generate` | Eino 生成并激活新计划 |
+| `POST` | `/v1/fitness/plans/generate` | Eino 生成并激活新计划 |
 | `GET` | `/v1/fitness/plans` | 计划历史 |
 | `GET` | `/v1/fitness/plans/{id}` | 计划详情 |
 | `POST` | `/v1/fitness/workouts` | 新增训练记录 |
 | `GET` | `/v1/fitness/workouts` | 训练记录列表 |
 | `DELETE` | `/v1/fitness/workouts/{id}` | 删除训练记录 |
-| `GET` | `/v1/ai/chat/messages` | 对话历史 |
-| `POST` | `/v1/ai/chat/stream` | SSE 流式教练对话 |
+| `GET` | `/v1/chat/messages` | 对话历史 |
+| `POST` | `/v1/chat/stream` | SSE 流式教练对话 |
 
 完整 OpenAPI 见 [`openapi.yaml`](./openapi.yaml)。
 

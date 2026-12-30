@@ -90,7 +90,7 @@ export async function listTrainingPlans(): Promise<TrainingPlan[]> {
 }
 
 export async function generateTrainingPlan(): Promise<TrainingPlan> {
-  const data = await request<{ plan?: TrainingPlan }>('/v1/ai/plan/generate', {
+  const data = await request<{ plan?: TrainingPlan }>('/v1/fitness/plans/generate', {
     method: 'POST',
     body: JSON.stringify({}),
   })
@@ -130,7 +130,7 @@ export function deleteWorkoutLog(id: string): Promise<void> {
 
 export async function listChatMessages(sessionId: string): Promise<ChatMessage[]> {
   const data = await request<{ messages?: ChatMessage[] }>(
-    `/v1/ai/chat/messages?session_id=${encodeURIComponent(sessionId)}&page_size=80`,
+    `/v1/chat/messages?session_id=${encodeURIComponent(sessionId)}&page_size=80`,
   )
   return data.messages ?? []
 }
@@ -141,7 +141,7 @@ export async function streamChatMessage(
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/v1/ai/chat/stream`, {
+  const response = await fetch(`${API_BASE}/v1/chat/stream`, {
     method: 'POST',
     headers: {
       Accept: 'text/event-stream',

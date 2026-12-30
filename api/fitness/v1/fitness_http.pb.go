@@ -19,6 +19,7 @@ const _ = http.SupportPackageIsVersion3
 
 const OperationFitnessServiceCreateWorkoutLog = "/fitness.v1.FitnessService/CreateWorkoutLog"
 const OperationFitnessServiceDeleteWorkoutLog = "/fitness.v1.FitnessService/DeleteWorkoutLog"
+const OperationFitnessServiceGenerateTrainingPlan = "/fitness.v1.FitnessService/GenerateTrainingPlan"
 const OperationFitnessServiceGetProfile = "/fitness.v1.FitnessService/GetProfile"
 const OperationFitnessServiceGetTrainingPlan = "/fitness.v1.FitnessService/GetTrainingPlan"
 const OperationFitnessServiceListTrainingPlans = "/fitness.v1.FitnessService/ListTrainingPlans"
@@ -30,6 +31,9 @@ type FitnessServiceHTTPServer interface {
 	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
 	// DeleteWorkoutLog DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(context.Context, *DeleteWorkoutLogRequest) (*DeleteWorkoutLogResponse, error)
+	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	// GetTrainingPlan GetTrainingPlan 按 ID 返回训练计划。
@@ -48,6 +52,7 @@ func RegisterFitnessServiceHTTPServer(s *http.Server, srv FitnessServiceHTTPServ
 	r.Handle("PUT", "/v1/fitness/profile", _FitnessService_SaveProfile0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/fitness/plans", _FitnessService_ListTrainingPlans0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/fitness/plans/{id}", _FitnessService_GetTrainingPlan0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/fitness/plans/generate", _FitnessService_GenerateTrainingPlan0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/fitness/workouts", _FitnessService_CreateWorkoutLog0_HTTP_Handler(srv))
 	r.Handle("GET", "/v1/fitness/workouts", _FitnessService_ListWorkoutLogs0_HTTP_Handler(srv))
 	r.Handle("DELETE", "/v1/fitness/workouts/{id}", _FitnessService_DeleteWorkoutLog0_HTTP_Handler(srv))
@@ -135,6 +140,25 @@ func _FitnessService_GetTrainingPlan0_HTTP_Handler(srv FitnessServiceHTTPServer)
 	}
 }
 
+func _FitnessService_GenerateTrainingPlan0_HTTP_Handler(srv FitnessServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GenerateTrainingPlanRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationFitnessServiceGenerateTrainingPlan)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GenerateTrainingPlan(ctx, req.(*GenerateTrainingPlanRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*GenerateTrainingPlanResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _FitnessService_CreateWorkoutLog0_HTTP_Handler(srv FitnessServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in CreateWorkoutLogRequest
@@ -203,6 +227,9 @@ type FitnessServiceHTTPClient interface {
 	CreateWorkoutLog(ctx context.Context, req *CreateWorkoutLogRequest, opts ...http.CallOption) (rsp *CreateWorkoutLogResponse, err error)
 	// DeleteWorkoutLog DeleteWorkoutLog 删除一条录入错误的训练记录。
 	DeleteWorkoutLog(ctx context.Context, req *DeleteWorkoutLogRequest, opts ...http.CallOption) (rsp *DeleteWorkoutLogResponse, err error)
+	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *GenerateTrainingPlanResponse, err error)
 	// GetProfile GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
 	GetProfile(ctx context.Context, req *GetProfileRequest, opts ...http.CallOption) (rsp *GetProfileResponse, err error)
 	// GetTrainingPlan GetTrainingPlan 按 ID 返回训练计划。
@@ -252,6 +279,25 @@ func (c *FitnessServiceHTTPClientImpl) DeleteWorkoutLog(ctx context.Context, in 
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+// 将之前的生效计划归档，并把新计划保存为生效状态。
+func (c *FitnessServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*GenerateTrainingPlanResponse, error) {
+	var out GenerateTrainingPlanResponse
+	pattern := "/v1/fitness/plans/generate"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationFitnessServiceGenerateTrainingPlan),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -344,62 +390,38 @@ func (c *FitnessServiceHTTPClientImpl) SaveProfile(ctx context.Context, in *Save
 	return &out, nil
 }
 
-const OperationAIServiceGenerateTrainingPlan = "/fitness.v1.AIService/GenerateTrainingPlan"
-const OperationAIServiceListChatMessages = "/fitness.v1.AIService/ListChatMessages"
-const OperationAIServiceSendChatMessage = "/fitness.v1.AIService/SendChatMessage"
+const OperationChatServiceListChatMessages = "/fitness.v1.ChatService/ListChatMessages"
+const OperationChatServiceSendChatMessage = "/fitness.v1.ChatService/SendChatMessage"
 
-type AIServiceHTTPServer interface {
-	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-	// 将之前的生效计划归档，并把新计划保存为生效状态。
-	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
+type ChatServiceHTTPServer interface {
 	// ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
-	SendChatMessage(*SendChatMessageRequest, AIService_SendChatMessageServer) error
+	SendChatMessage(*SendChatMessageRequest, ChatService_SendChatMessageServer) error
 }
 
-func RegisterAIServiceHTTPServer(s *http.Server, srv AIServiceHTTPServer) {
+func RegisterChatServiceHTTPServer(s *http.Server, srv ChatServiceHTTPServer) {
 	r := s.Route("/")
-	r.Handle("POST", "/v1/ai/plan/generate", _AIService_GenerateTrainingPlan0_HTTP_Handler(srv))
-	r.Handle("GET", "/v1/ai/chat/messages", _AIService_ListChatMessages0_HTTP_Handler(srv))
-	r.Handle("POST", "/v1/ai/chat/stream", _AIService_SendChatMessage0_HTTP_Handler(srv))
+	r.Handle("GET", "/v1/chat/messages", _ChatService_ListChatMessages0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/chat/stream", _ChatService_SendChatMessage0_HTTP_Handler(srv))
 }
 
-type AIService_SendChatMessageHTTPServer struct {
+type ChatService_SendChatMessageHTTPServer struct {
 	http.ServerStream
 }
 
-func (x *AIService_SendChatMessageHTTPServer) Send(m *SendChatMessageResponse) error {
+func (x *ChatService_SendChatMessageHTTPServer) Send(m *SendChatMessageResponse) error {
 	return x.ServerStream.Send(m)
 }
 
-func _AIService_GenerateTrainingPlan0_HTTP_Handler(srv AIServiceHTTPServer) func(ctx http.Context) error {
-	return func(ctx http.Context) error {
-		var in GenerateTrainingPlanRequest
-		if err := ctx.Bind(&in); err != nil {
-			return err
-		}
-		http.SetOperation(ctx, OperationAIServiceGenerateTrainingPlan)
-		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.GenerateTrainingPlan(ctx, req.(*GenerateTrainingPlanRequest))
-		})
-		out, err := h(ctx, &in)
-		if err != nil {
-			return err
-		}
-		reply := out.(*GenerateTrainingPlanResponse)
-		return ctx.Result(200, reply)
-	}
-}
-
-func _AIService_ListChatMessages0_HTTP_Handler(srv AIServiceHTTPServer) func(ctx http.Context) error {
+func _ChatService_ListChatMessages0_HTTP_Handler(srv ChatServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in ListChatMessagesRequest
 		if err := ctx.BindQuery(&in); err != nil {
 			return err
 		}
-		http.SetOperation(ctx, OperationAIServiceListChatMessages)
+		http.SetOperation(ctx, OperationChatServiceListChatMessages)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 			return srv.ListChatMessages(ctx, req.(*ListChatMessagesRequest))
 		})
@@ -412,47 +434,44 @@ func _AIService_ListChatMessages0_HTTP_Handler(srv AIServiceHTTPServer) func(ctx
 	}
 }
 
-func _AIService_SendChatMessage0_HTTP_Handler(srv AIServiceHTTPServer) func(ctx http.Context) error {
+func _ChatService_SendChatMessage0_HTTP_Handler(srv ChatServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in SendChatMessageRequest
 		if err := ctx.Bind(&in); err != nil {
 			return err
 		}
 		stream := http.NewServerSentEventServerStream(ctx)
-		http.SetOperation(ctx, OperationAIServiceSendChatMessage)
+		http.SetOperation(ctx, OperationChatServiceSendChatMessage)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 			stream.SetContext(ctx)
-			return nil, srv.SendChatMessage(req.(*SendChatMessageRequest), &AIService_SendChatMessageHTTPServer{ServerStream: stream})
+			return nil, srv.SendChatMessage(req.(*SendChatMessageRequest), &ChatService_SendChatMessageHTTPServer{ServerStream: stream})
 		})
 		_, err := h(ctx, &in)
 		return stream.Close(err)
 	}
 }
 
-type AIServiceHTTPClient interface {
-	// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-	// 将之前的生效计划归档，并把新计划保存为生效状态。
-	GenerateTrainingPlan(ctx context.Context, req *GenerateTrainingPlanRequest, opts ...http.CallOption) (rsp *GenerateTrainingPlanResponse, err error)
+type ChatServiceHTTPClient interface {
 	// ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(ctx context.Context, req *ListChatMessagesRequest, opts ...http.CallOption) (rsp *ListChatMessagesResponse, err error)
 	// SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
-	SendChatMessage(ctx context.Context, req *SendChatMessageRequest, opts ...http.CallOption) (AIService_SendChatMessageClient, error)
+	SendChatMessage(ctx context.Context, req *SendChatMessageRequest, opts ...http.CallOption) (ChatService_SendChatMessageClient, error)
 }
 
-type AIServiceHTTPClientImpl struct {
+type ChatServiceHTTPClientImpl struct {
 	cc *http.Client
 }
 
-func NewAIServiceHTTPClient(client *http.Client) AIServiceHTTPClient {
-	return &AIServiceHTTPClientImpl{client}
+func NewChatServiceHTTPClient(client *http.Client) ChatServiceHTTPClient {
+	return &ChatServiceHTTPClientImpl{client}
 }
 
-type AIService_SendChatMessageHTTPClient struct {
+type ChatService_SendChatMessageHTTPClient struct {
 	http.ClientStream
 }
 
-func (x *AIService_SendChatMessageHTTPClient) Recv() (*SendChatMessageResponse, error) {
+func (x *ChatService_SendChatMessageHTTPClient) Recv() (*SendChatMessageResponse, error) {
 	m := new(SendChatMessageResponse)
 	if err := x.ClientStream.Recv(m); err != nil {
 		return nil, err
@@ -460,33 +479,14 @@ func (x *AIService_SendChatMessageHTTPClient) Recv() (*SendChatMessageResponse, 
 	return m, nil
 }
 
-// GenerateTrainingPlan GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-// 将之前的生效计划归档，并把新计划保存为生效状态。
-func (c *AIServiceHTTPClientImpl) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...http.CallOption) (*GenerateTrainingPlanResponse, error) {
-	var out GenerateTrainingPlanResponse
-	pattern := "/v1/ai/plan/generate"
-	path := http.BuildPath(pattern, in)
-	opts = append([]http.CallOption{
-		http.Accept("application/protojson"),
-		http.ContentType("application/protojson"),
-		http.Operation(OperationAIServiceGenerateTrainingPlan),
-		http.PathTemplate(pattern),
-	}, opts...)
-	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
 // ListChatMessages ListChatMessages 按时间顺序返回持久化的对话历史。
-func (c *AIServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...http.CallOption) (*ListChatMessagesResponse, error) {
+func (c *ChatServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...http.CallOption) (*ListChatMessagesResponse, error) {
 	var out ListChatMessagesResponse
-	pattern := "/v1/ai/chat/messages"
+	pattern := "/v1/chat/messages"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
 		http.Accept("application/protojson"),
-		http.Operation(OperationAIServiceListChatMessages),
+		http.Operation(OperationChatServiceListChatMessages),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
@@ -498,18 +498,18 @@ func (c *AIServiceHTTPClientImpl) ListChatMessages(ctx context.Context, in *List
 
 // SendChatMessage SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 // 通过 SSE 流式输出助手增量内容，并持久化最终回复。
-func (c *AIServiceHTTPClientImpl) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...http.CallOption) (AIService_SendChatMessageClient, error) {
-	pattern := "/v1/ai/chat/stream"
+func (c *ChatServiceHTTPClientImpl) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...http.CallOption) (ChatService_SendChatMessageClient, error) {
+	pattern := "/v1/chat/stream"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
 		http.Accept("text/event-stream"),
 		http.ContentType("application/protojson"),
-		http.Operation(OperationAIServiceSendChatMessage),
+		http.Operation(OperationChatServiceSendChatMessage),
 		http.PathTemplate(pattern),
 	}, opts...)
 	stream, err := c.cc.ServerSentEvent(ctx, "POST", path, in, opts...)
 	if err != nil {
 		return nil, err
 	}
-	return &AIService_SendChatMessageHTTPClient{ClientStream: stream}, nil
+	return &ChatService_SendChatMessageHTTPClient{ClientStream: stream}, nil
 }

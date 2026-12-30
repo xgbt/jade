@@ -9,7 +9,7 @@ import (
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
-func NewGRPCServer(c *conf.Server, fitness *service.FitnessService, ai *service.AIService) *grpc.Server {
+func NewGRPCServer(c *conf.Server, fitness *service.FitnessService, chat *service.ChatService) *grpc.Server {
 	var opts = []grpc.ServerOption{
 		grpc.Middleware(
 			recovery.Recovery(),
@@ -26,6 +26,6 @@ func NewGRPCServer(c *conf.Server, fitness *service.FitnessService, ai *service.
 	}
 	srv := grpc.NewServer(opts...)
 	v1.RegisterFitnessServiceServer(srv, fitness)
-	v1.RegisterAIServiceServer(srv, ai)
+	v1.RegisterChatServiceServer(srv, chat)
 	return srv
 }

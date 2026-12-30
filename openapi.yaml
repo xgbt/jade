@@ -6,12 +6,12 @@ info:
     title: ""
     version: 0.0.1
 paths:
-    /v1/ai/chat/messages:
+    /v1/chat/messages:
         get:
             tags:
-                - AIService
+                - ChatService
             description: ListChatMessages 按时间顺序返回持久化的对话历史。
-            operationId: AIService_ListChatMessages
+            operationId: ChatService_ListChatMessages
             parameters:
                 - name: sessionId
                   in: query
@@ -29,14 +29,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/fitness.v1.ListChatMessagesResponse'
-    /v1/ai/chat/stream:
+    /v1/chat/stream:
         post:
             tags:
-                - AIService
+                - ChatService
             description: |-
                 SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
                  通过 SSE 流式输出助手增量内容，并持久化最终回复。
-            operationId: AIService_SendChatMessage
+            operationId: ChatService_SendChatMessage
             requestBody:
                 content:
                     application/json:
@@ -50,27 +50,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/fitness.v1.SendChatMessageResponse'
-    /v1/ai/plan/generate:
-        post:
-            tags:
-                - AIService
-            description: |-
-                GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-                 将之前的生效计划归档，并把新计划保存为生效状态。
-            operationId: AIService_GenerateTrainingPlan
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/fitness.v1.GenerateTrainingPlanRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/fitness.v1.GenerateTrainingPlanResponse'
     /v1/fitness/plans:
         get:
             tags:
@@ -90,6 +69,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/fitness.v1.ListTrainingPlansResponse'
+    /v1/fitness/plans/generate:
+        post:
+            tags:
+                - FitnessService
+            description: |-
+                GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+                 将之前的生效计划归档，并把新计划保存为生效状态。
+            operationId: FitnessService_GenerateTrainingPlan
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/fitness.v1.GenerateTrainingPlanRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/fitness.v1.GenerateTrainingPlanResponse'
     /v1/fitness/plans/{id}:
         get:
             tags:
@@ -386,9 +386,9 @@ components:
                     type: string
                     format: date-time
 tags:
-    - name: AIService
-      description: AIService 承载依赖大模型的能力：生成训练计划与 AI 教练对话。
+    - name: ChatService
+      description: ChatService 承载 AI 教练对话这一资源的读写：查询历史消息与 SSE 流式发送。
     - name: FitnessService
       description: |-
-        FitnessService 暴露身体档案、训练计划与训练记录；依赖大模型的能力见 AIService。
+        FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
          在加入鉴权之前，它有意保持单档案设计。

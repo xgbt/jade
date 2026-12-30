@@ -19,20 +19,21 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FitnessService_GetProfile_FullMethodName        = "/fitness.v1.FitnessService/GetProfile"
-	FitnessService_SaveProfile_FullMethodName       = "/fitness.v1.FitnessService/SaveProfile"
-	FitnessService_ListTrainingPlans_FullMethodName = "/fitness.v1.FitnessService/ListTrainingPlans"
-	FitnessService_GetTrainingPlan_FullMethodName   = "/fitness.v1.FitnessService/GetTrainingPlan"
-	FitnessService_CreateWorkoutLog_FullMethodName  = "/fitness.v1.FitnessService/CreateWorkoutLog"
-	FitnessService_ListWorkoutLogs_FullMethodName   = "/fitness.v1.FitnessService/ListWorkoutLogs"
-	FitnessService_DeleteWorkoutLog_FullMethodName  = "/fitness.v1.FitnessService/DeleteWorkoutLog"
+	FitnessService_GetProfile_FullMethodName           = "/fitness.v1.FitnessService/GetProfile"
+	FitnessService_SaveProfile_FullMethodName          = "/fitness.v1.FitnessService/SaveProfile"
+	FitnessService_ListTrainingPlans_FullMethodName    = "/fitness.v1.FitnessService/ListTrainingPlans"
+	FitnessService_GetTrainingPlan_FullMethodName      = "/fitness.v1.FitnessService/GetTrainingPlan"
+	FitnessService_GenerateTrainingPlan_FullMethodName = "/fitness.v1.FitnessService/GenerateTrainingPlan"
+	FitnessService_CreateWorkoutLog_FullMethodName     = "/fitness.v1.FitnessService/CreateWorkoutLog"
+	FitnessService_ListWorkoutLogs_FullMethodName      = "/fitness.v1.FitnessService/ListWorkoutLogs"
+	FitnessService_DeleteWorkoutLog_FullMethodName     = "/fitness.v1.FitnessService/DeleteWorkoutLog"
 )
 
 // FitnessServiceClient is the client API for FitnessService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// FitnessService 暴露身体档案、训练计划与训练记录；依赖大模型的能力见 AIService。
+// FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
 // 在加入鉴权之前，它有意保持单档案设计。
 type FitnessServiceClient interface {
 	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
@@ -43,6 +44,9 @@ type FitnessServiceClient interface {
 	ListTrainingPlans(ctx context.Context, in *ListTrainingPlansRequest, opts ...grpc.CallOption) (*ListTrainingPlansResponse, error)
 	// GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(ctx context.Context, in *GetTrainingPlanRequest, opts ...grpc.CallOption) (*GetTrainingPlanResponse, error)
+	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error)
 	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error)
 	// ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
@@ -99,6 +103,16 @@ func (c *fitnessServiceClient) GetTrainingPlan(ctx context.Context, in *GetTrain
 	return out, nil
 }
 
+func (c *fitnessServiceClient) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateTrainingPlanResponse)
+	err := c.cc.Invoke(ctx, FitnessService_GenerateTrainingPlan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *fitnessServiceClient) CreateWorkoutLog(ctx context.Context, in *CreateWorkoutLogRequest, opts ...grpc.CallOption) (*CreateWorkoutLogResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateWorkoutLogResponse)
@@ -133,7 +147,7 @@ func (c *fitnessServiceClient) DeleteWorkoutLog(ctx context.Context, in *DeleteW
 // All implementations must embed UnimplementedFitnessServiceServer
 // for forward compatibility.
 //
-// FitnessService 暴露身体档案、训练计划与训练记录；依赖大模型的能力见 AIService。
+// FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
 // 在加入鉴权之前，它有意保持单档案设计。
 type FitnessServiceServer interface {
 	// GetProfile 返回当前身体档案；尚未完成引导时返回 NOT_FOUND。
@@ -144,6 +158,9 @@ type FitnessServiceServer interface {
 	ListTrainingPlans(context.Context, *ListTrainingPlansRequest) (*ListTrainingPlansResponse, error)
 	// GetTrainingPlan 按 ID 返回训练计划。
 	GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error)
+	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
+	// 将之前的生效计划归档，并把新计划保存为生效状态。
+	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
 	// CreateWorkoutLog 为某个训练计划记录一组训练。
 	CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error)
 	// ListWorkoutLogs 按从新到旧的顺序返回训练记录；可选的 plan_id 用于只返回某个计划的记录。
@@ -171,6 +188,9 @@ func (UnimplementedFitnessServiceServer) ListTrainingPlans(context.Context, *Lis
 }
 func (UnimplementedFitnessServiceServer) GetTrainingPlan(context.Context, *GetTrainingPlanRequest) (*GetTrainingPlanResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTrainingPlan not implemented")
+}
+func (UnimplementedFitnessServiceServer) GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateTrainingPlan not implemented")
 }
 func (UnimplementedFitnessServiceServer) CreateWorkoutLog(context.Context, *CreateWorkoutLogRequest) (*CreateWorkoutLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateWorkoutLog not implemented")
@@ -274,6 +294,24 @@ func _FitnessService_GetTrainingPlan_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FitnessService_GenerateTrainingPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateTrainingPlanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FitnessServiceServer).GenerateTrainingPlan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FitnessService_GenerateTrainingPlan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FitnessServiceServer).GenerateTrainingPlan(ctx, req.(*GenerateTrainingPlanRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FitnessService_CreateWorkoutLog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateWorkoutLogRequest)
 	if err := dec(in); err != nil {
@@ -352,6 +390,10 @@ var FitnessService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _FitnessService_GetTrainingPlan_Handler,
 		},
 		{
+			MethodName: "GenerateTrainingPlan",
+			Handler:    _FitnessService_GenerateTrainingPlan_Handler,
+		},
+		{
 			MethodName: "CreateWorkoutLog",
 			Handler:    _FitnessService_CreateWorkoutLog_Handler,
 		},
@@ -369,20 +411,16 @@ var FitnessService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	AIService_GenerateTrainingPlan_FullMethodName = "/fitness.v1.AIService/GenerateTrainingPlan"
-	AIService_ListChatMessages_FullMethodName     = "/fitness.v1.AIService/ListChatMessages"
-	AIService_SendChatMessage_FullMethodName      = "/fitness.v1.AIService/SendChatMessage"
+	ChatService_ListChatMessages_FullMethodName = "/fitness.v1.ChatService/ListChatMessages"
+	ChatService_SendChatMessage_FullMethodName  = "/fitness.v1.ChatService/SendChatMessage"
 )
 
-// AIServiceClient is the client API for AIService service.
+// ChatServiceClient is the client API for ChatService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// AIService 承载依赖大模型的能力：生成训练计划与 AI 教练对话。
-type AIServiceClient interface {
-	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-	// 将之前的生效计划归档，并把新计划保存为生效状态。
-	GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error)
+// ChatService 承载 AI 教练对话这一资源的读写：查询历史消息与 SSE 流式发送。
+type ChatServiceClient interface {
 	// ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error)
 	// SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
@@ -390,37 +428,27 @@ type AIServiceClient interface {
 	SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error)
 }
 
-type aIServiceClient struct {
+type chatServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewAIServiceClient(cc grpc.ClientConnInterface) AIServiceClient {
-	return &aIServiceClient{cc}
+func NewChatServiceClient(cc grpc.ClientConnInterface) ChatServiceClient {
+	return &chatServiceClient{cc}
 }
 
-func (c *aIServiceClient) GenerateTrainingPlan(ctx context.Context, in *GenerateTrainingPlanRequest, opts ...grpc.CallOption) (*GenerateTrainingPlanResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GenerateTrainingPlanResponse)
-	err := c.cc.Invoke(ctx, AIService_GenerateTrainingPlan_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aIServiceClient) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error) {
+func (c *chatServiceClient) ListChatMessages(ctx context.Context, in *ListChatMessagesRequest, opts ...grpc.CallOption) (*ListChatMessagesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListChatMessagesResponse)
-	err := c.cc.Invoke(ctx, AIService_ListChatMessages_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ChatService_ListChatMessages_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aIServiceClient) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error) {
+func (c *chatServiceClient) SendChatMessage(ctx context.Context, in *SendChatMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SendChatMessageResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &AIService_ServiceDesc.Streams[0], AIService_SendChatMessage_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &ChatService_ServiceDesc.Streams[0], ChatService_SendChatMessage_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -435,129 +463,101 @@ func (c *aIServiceClient) SendChatMessage(ctx context.Context, in *SendChatMessa
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type AIService_SendChatMessageClient = grpc.ServerStreamingClient[SendChatMessageResponse]
+type ChatService_SendChatMessageClient = grpc.ServerStreamingClient[SendChatMessageResponse]
 
-// AIServiceServer is the server API for AIService service.
-// All implementations must embed UnimplementedAIServiceServer
+// ChatServiceServer is the server API for ChatService service.
+// All implementations must embed UnimplementedChatServiceServer
 // for forward compatibility.
 //
-// AIService 承载依赖大模型的能力：生成训练计划与 AI 教练对话。
-type AIServiceServer interface {
-	// GenerateTrainingPlan 基于当前身体档案与近期训练记录，让 Eino 生成结构化计划，
-	// 将之前的生效计划归档，并把新计划保存为生效状态。
-	GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error)
+// ChatService 承载 AI 教练对话这一资源的读写：查询历史消息与 SSE 流式发送。
+type ChatServiceServer interface {
 	// ListChatMessages 按时间顺序返回持久化的对话历史。
 	ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error)
 	// SendChatMessage 持久化用户消息，运行能感知身体档案与训练记录的 Eino Agent，
 	// 通过 SSE 流式输出助手增量内容，并持久化最终回复。
 	SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error
-	mustEmbedUnimplementedAIServiceServer()
+	mustEmbedUnimplementedChatServiceServer()
 }
 
-// UnimplementedAIServiceServer must be embedded to have
+// UnimplementedChatServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedAIServiceServer struct{}
+type UnimplementedChatServiceServer struct{}
 
-func (UnimplementedAIServiceServer) GenerateTrainingPlan(context.Context, *GenerateTrainingPlanRequest) (*GenerateTrainingPlanResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GenerateTrainingPlan not implemented")
-}
-func (UnimplementedAIServiceServer) ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error) {
+func (UnimplementedChatServiceServer) ListChatMessages(context.Context, *ListChatMessagesRequest) (*ListChatMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListChatMessages not implemented")
 }
-func (UnimplementedAIServiceServer) SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error {
+func (UnimplementedChatServiceServer) SendChatMessage(*SendChatMessageRequest, grpc.ServerStreamingServer[SendChatMessageResponse]) error {
 	return status.Error(codes.Unimplemented, "method SendChatMessage not implemented")
 }
-func (UnimplementedAIServiceServer) mustEmbedUnimplementedAIServiceServer() {}
-func (UnimplementedAIServiceServer) testEmbeddedByValue()                   {}
+func (UnimplementedChatServiceServer) mustEmbedUnimplementedChatServiceServer() {}
+func (UnimplementedChatServiceServer) testEmbeddedByValue()                     {}
 
-// UnsafeAIServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to AIServiceServer will
+// UnsafeChatServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ChatServiceServer will
 // result in compilation errors.
-type UnsafeAIServiceServer interface {
-	mustEmbedUnimplementedAIServiceServer()
+type UnsafeChatServiceServer interface {
+	mustEmbedUnimplementedChatServiceServer()
 }
 
-func RegisterAIServiceServer(s grpc.ServiceRegistrar, srv AIServiceServer) {
-	// If the following call panics, it indicates UnimplementedAIServiceServer was
+func RegisterChatServiceServer(s grpc.ServiceRegistrar, srv ChatServiceServer) {
+	// If the following call panics, it indicates UnimplementedChatServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&AIService_ServiceDesc, srv)
+	s.RegisterService(&ChatService_ServiceDesc, srv)
 }
 
-func _AIService_GenerateTrainingPlan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GenerateTrainingPlanRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AIServiceServer).GenerateTrainingPlan(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AIService_GenerateTrainingPlan_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AIServiceServer).GenerateTrainingPlan(ctx, req.(*GenerateTrainingPlanRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AIService_ListChatMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ChatService_ListChatMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListChatMessagesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AIServiceServer).ListChatMessages(ctx, in)
+		return srv.(ChatServiceServer).ListChatMessages(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AIService_ListChatMessages_FullMethodName,
+		FullMethod: ChatService_ListChatMessages_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AIServiceServer).ListChatMessages(ctx, req.(*ListChatMessagesRequest))
+		return srv.(ChatServiceServer).ListChatMessages(ctx, req.(*ListChatMessagesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AIService_SendChatMessage_Handler(srv interface{}, stream grpc.ServerStream) error {
+func _ChatService_SendChatMessage_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(SendChatMessageRequest)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(AIServiceServer).SendChatMessage(m, &grpc.GenericServerStream[SendChatMessageRequest, SendChatMessageResponse]{ServerStream: stream})
+	return srv.(ChatServiceServer).SendChatMessage(m, &grpc.GenericServerStream[SendChatMessageRequest, SendChatMessageResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type AIService_SendChatMessageServer = grpc.ServerStreamingServer[SendChatMessageResponse]
+type ChatService_SendChatMessageServer = grpc.ServerStreamingServer[SendChatMessageResponse]
 
-// AIService_ServiceDesc is the grpc.ServiceDesc for AIService service.
+// ChatService_ServiceDesc is the grpc.ServiceDesc for ChatService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var AIService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "fitness.v1.AIService",
-	HandlerType: (*AIServiceServer)(nil),
+var ChatService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "fitness.v1.ChatService",
+	HandlerType: (*ChatServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "GenerateTrainingPlan",
-			Handler:    _AIService_GenerateTrainingPlan_Handler,
-		},
-		{
 			MethodName: "ListChatMessages",
-			Handler:    _AIService_ListChatMessages_Handler,
+			Handler:    _ChatService_ListChatMessages_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "SendChatMessage",
-			Handler:       _AIService_SendChatMessage_Handler,
+			Handler:       _ChatService_SendChatMessage_Handler,
 			ServerStreams: true,
 		},
 	},

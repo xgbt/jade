@@ -58,7 +58,7 @@ cmd/server/               main.go + Wire 注入（wire.go / wire_gen.go）
 configs/                  config.yaml。无真实密钥。
 internal/conf/            conf.proto 与生成代码（Server / Data / AI）
 internal/server/          HTTP/gRPC server、中间件、CORS、/healthz
-internal/service/         FitnessService / AIService：DTO ↔ DO，AIService 负责 SSE 流式适配
+internal/service/         FitnessService / ChatService：DTO ↔ DO，ChatService 负责 SSE 流式适配
 internal/biz/             按领域拆分的 DO、Repo 接口、Usecase、Agent 端口与领域校验
 internal/agent/           biz.PlanGenerator / biz.Coach 实现：Eino ADK Runner + DeepSeek 适配与确定性 mock
 internal/data/            Ent PO、SQLite/MySQL Repo 实现、共享 *Data 客户端
@@ -90,9 +90,10 @@ openapi.yaml              make api 生成的 OpenAPI
   实现位于 `internal/agent`：`einoFitnessAgent`（DeepSeek + Eino ADK）与确定性 `mockAgent`，
   由 `NewFitnessAgent` 按 `conf.AI` 选择，再由 `agent.ProviderSet` 经 Wire 分别绑定到两个端口；
   测试用 fake 替换。
-- gRPC/HTTP 服务按 API 面分组：`FitnessService`（`/v1/fitness/*`，注入档案/计划/训练记录三个领域用例）、
-  `AIService`（`POST /v1/ai/plan/generate`、`/v1/ai/chat/*`，注入 `TrainingPlanUsecase` 与 `ChatUsecase`）。
-  `AIService.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧 `delta`），结束后发一条
+- gRPC/HTTP 服务按资源分组：`FitnessService`（`/v1/fitness/*`，注入档案/计划/训练记录三个领域用例，
+  含 `POST /v1/fitness/plans/generate` 触发的 AI 计划生成）、`ChatService`（`GET /v1/chat/messages`、
+  `POST /v1/chat/stream`，注入 `ChatUsecase`）。
+  `ChatService.SendChatMessage` 把 `Chat` 的增量通过 gRPC/HTTP SSE 发出（每帧 `delta`），结束后发一条
   带 `done: true` 的最终 `message` 帧；用户消息与助手最终回复都持久化。
 
 ### Eino 适配（`internal/agent/`）
@@ -152,15 +153,15 @@ openapi.yaml              make api 生成的 OpenAPI
 
 ### Layer responsibilities
 
-**service (DTO ↔ DO)**（`internal/service/fitness.go`、`ai.go`）
+**service (DTO ↔ DO)**（`internal/service/fitness.go`、`chat.go`）
 
 - `to<Resource>DO` 把请求 proto 转为 DO；`to<Resource>DTO`（以及 `to<Resource><Part>DTO`）
   把 DO 映射回 proto 响应。按目标命名（`DO` / `DTO`）而非通用 `convert...`。
 - 嵌入对应服务的 `Unimplemented*Server`。在边界校验输入
   （如 `parseUUID`），返回 `biz` 错误。
-- SSE：Web 端走 `AIService.SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
-- service 按 API 面分组并注入对应领域 usecase：`FitnessService` 依赖三个领域用例，
-  `AIService` 依赖 `TrainingPlanUsecase` 与 `ChatUsecase`；service 测试在 fake 仓储 + fake Agent 之上
+- SSE：Web 端走 `ChatService.SendChatMessage` 的流式 RPC（`fitness_http.pb.go` 由 Kratos 生成 SSE 编解码）。
+- service 按资源分组并注入对应领域 usecase：`FitnessService` 依赖档案/计划/训练记录三个领域用例，
+  `ChatService` 依赖 `ChatUsecase`；service 测试在 fake 仓储 + fake Agent 之上
   构建真实 usecase 来测转换、校验与 SSE 分帧（`internal/service/fitness_test.go`、`ai_test.go`，
   测试替身共用 `fitness_test.go` 里的一份）。
 

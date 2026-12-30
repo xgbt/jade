@@ -11,25 +11,25 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// FitnessService 负责身体档案、训练计划、训练记录的 DTO 与域用例之间的适配；依赖大模型的能力见 AIService。
+// FitnessService 负责身体档案、训练计划（含 AI 生成）与训练记录的 DTO 与域用例之间的适配。
 type FitnessService struct {
 	v1.UnimplementedFitnessServiceServer
 
-	profiles *biz.UserProfileUsecase
-	plans    *biz.TrainingPlanUsecase
-	workouts *biz.WorkoutLogUsecase
+	profile *biz.UserProfileUsecase
+	plan    *biz.TrainingPlanUsecase
+	workout *biz.WorkoutLogUsecase
 }
 
 func NewFitnessService(
-	profiles *biz.UserProfileUsecase,
-	plans *biz.TrainingPlanUsecase,
-	workouts *biz.WorkoutLogUsecase,
+	profile *biz.UserProfileUsecase,
+	plan *biz.TrainingPlanUsecase,
+	workout *biz.WorkoutLogUsecase,
 ) *FitnessService {
-	return &FitnessService{profiles: profiles, plans: plans, workouts: workouts}
+	return &FitnessService{profile: profile, plan: plan, workout: workout}
 }
 
 func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest) (*v1.GetProfileResponse, error) {
-	profile, err := s.profiles.GetProfile(ctx)
+	profile, err := s.profile.GetProfile(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func (s *FitnessService) GetProfile(ctx context.Context, _ *v1.GetProfileRequest
 }
 
 func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileRequest) (*v1.SaveProfileResponse, error) {
-	profile, err := s.profiles.SaveProfile(ctx, toUserProfileDO(req.GetProfile()))
+	profile, err := s.profile.SaveProfile(ctx, toUserProfileDO(req.GetProfile()))
 	if err != nil {
 		return nil, err
 	}
@@ -45,12 +45,12 @@ func (s *FitnessService) SaveProfile(ctx context.Context, req *v1.SaveProfileReq
 }
 
 func (s *FitnessService) ListTrainingPlans(ctx context.Context, req *v1.ListTrainingPlansRequest) (*v1.ListTrainingPlansResponse, error) {
-	plans, err := s.plans.ListPlans(ctx, int(req.GetPageSize()))
+	plan, err := s.plan.ListPlans(ctx, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
 	return &v1.ListTrainingPlansResponse{
-		Plans: lo.Map(plans, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
+		Plans: lo.Map(plan, func(plan *biz.TrainingPlan, _ int) *v1.TrainingPlan {
 			return toTrainingPlanDTO(plan)
 		}),
 	}, nil
@@ -61,11 +61,19 @@ func (s *FitnessService) GetTrainingPlan(ctx context.Context, req *v1.GetTrainin
 	if err != nil {
 		return nil, biz.ErrPlanInvalid
 	}
-	plan, err := s.plans.GetPlan(ctx, id)
+	plan, err := s.plan.GetPlan(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	return &v1.GetTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
+}
+
+func (s *FitnessService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
+	plan, err := s.plan.GeneratePlan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &v1.GenerateTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
 }
 
 func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWorkoutLogRequest) (*v1.CreateWorkoutLogResponse, error) {
@@ -73,7 +81,7 @@ func (s *FitnessService) CreateWorkoutLog(ctx context.Context, req *v1.CreateWor
 	if err != nil {
 		return nil, err
 	}
-	log, err = s.workouts.CreateWorkoutLog(ctx, log)
+	log, err = s.workout.CreateWorkoutLog(ctx, log)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +97,7 @@ func (s *FitnessService) ListWorkoutLogs(ctx context.Context, req *v1.ListWorkou
 		}
 		planID = &parsed
 	}
-	logs, err := s.workouts.ListWorkoutLogs(ctx, planID, int(req.GetPageSize()))
+	logs, err := s.workout.ListWorkoutLogs(ctx, planID, int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +113,7 @@ func (s *FitnessService) DeleteWorkoutLog(ctx context.Context, req *v1.DeleteWor
 	if err != nil {
 		return nil, biz.ErrWorkoutInvalid
 	}
-	if err := s.workouts.DeleteWorkoutLog(ctx, id); err != nil {
+	if err := s.workout.DeleteWorkoutLog(ctx, id); err != nil {
 		return nil, err
 	}
 	return &v1.DeleteWorkoutLogResponse{}, nil

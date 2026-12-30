@@ -1488,20 +1488,20 @@ const file_fitness_v1_fitness_proto_rawDesc = "" +
 	"\x17SendChatMessageResponse\x12\x14\n" +
 	"\x05delta\x18\x01 \x01(\tR\x05delta\x121\n" +
 	"\amessage\x18\x02 \x01(\v2\x17.fitness.v1.ChatMessageR\amessage\x12\x12\n" +
-	"\x04done\x18\x03 \x01(\bR\x04done2\xe9\x06\n" +
+	"\x04done\x18\x03 \x01(\bR\x04done2\xfc\a\n" +
 	"\x0eFitnessService\x12h\n" +
 	"\n" +
 	"GetProfile\x12\x1d.fitness.v1.GetProfileRequest\x1a\x1e.fitness.v1.GetProfileResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/fitness/profile\x12t\n" +
 	"\vSaveProfile\x12\x1e.fitness.v1.SaveProfileRequest\x1a\x1f.fitness.v1.SaveProfileResponse\"$\x82\xd3\xe4\x93\x02\x1e:\aprofile\x1a\x13/v1/fitness/profile\x12{\n" +
 	"\x11ListTrainingPlans\x12$.fitness.v1.ListTrainingPlansRequest\x1a%.fitness.v1.ListTrainingPlansResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/fitness/plans\x12z\n" +
-	"\x0fGetTrainingPlan\x12\".fitness.v1.GetTrainingPlanRequest\x1a#.fitness.v1.GetTrainingPlanResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/fitness/plans/{id}\x12\x80\x01\n" +
+	"\x0fGetTrainingPlan\x12\".fitness.v1.GetTrainingPlanRequest\x1a#.fitness.v1.GetTrainingPlanResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/fitness/plans/{id}\x12\x90\x01\n" +
+	"\x14GenerateTrainingPlan\x12'.fitness.v1.GenerateTrainingPlanRequest\x1a(.fitness.v1.GenerateTrainingPlanResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/fitness/plans/generate\x12\x80\x01\n" +
 	"\x10CreateWorkoutLog\x12#.fitness.v1.CreateWorkoutLogRequest\x1a$.fitness.v1.CreateWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x03log\"\x14/v1/fitness/workouts\x12x\n" +
 	"\x0fListWorkoutLogs\x12\".fitness.v1.ListWorkoutLogsRequest\x1a#.fitness.v1.ListWorkoutLogsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/fitness/workouts\x12\x80\x01\n" +
-	"\x10DeleteWorkoutLog\x12#.fitness.v1.DeleteWorkoutLogRequest\x1a$.fitness.v1.DeleteWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/fitness/workouts/{id}2\x92\x03\n" +
-	"\tAIService\x12\x8a\x01\n" +
-	"\x14GenerateTrainingPlan\x12'.fitness.v1.GenerateTrainingPlanRequest\x1a(.fitness.v1.GenerateTrainingPlanResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/ai/plan/generate\x12{\n" +
-	"\x10ListChatMessages\x12#.fitness.v1.ListChatMessagesRequest\x1a$.fitness.v1.ListChatMessagesResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/ai/chat/messages\x12{\n" +
-	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a#.fitness.v1.SendChatMessageResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/ai/chat/stream0\x01B(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
+	"\x10DeleteWorkoutLog\x12#.fitness.v1.DeleteWorkoutLogRequest\x1a$.fitness.v1.DeleteWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/fitness/workouts/{id}2\x81\x02\n" +
+	"\vChatService\x12x\n" +
+	"\x10ListChatMessages\x12#.fitness.v1.ListChatMessagesRequest\x1a$.fitness.v1.ListChatMessagesResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/chat/messages\x12x\n" +
+	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a#.fitness.v1.SendChatMessageResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/chat/stream0\x01B(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_fitness_proto_rawDescOnce sync.Once
@@ -1566,22 +1566,22 @@ var file_fitness_v1_fitness_proto_depIdxs = []int32{
 	8,  // 17: fitness.v1.FitnessService.SaveProfile:input_type -> fitness.v1.SaveProfileRequest
 	12, // 18: fitness.v1.FitnessService.ListTrainingPlans:input_type -> fitness.v1.ListTrainingPlansRequest
 	14, // 19: fitness.v1.FitnessService.GetTrainingPlan:input_type -> fitness.v1.GetTrainingPlanRequest
-	16, // 20: fitness.v1.FitnessService.CreateWorkoutLog:input_type -> fitness.v1.CreateWorkoutLogRequest
-	18, // 21: fitness.v1.FitnessService.ListWorkoutLogs:input_type -> fitness.v1.ListWorkoutLogsRequest
-	20, // 22: fitness.v1.FitnessService.DeleteWorkoutLog:input_type -> fitness.v1.DeleteWorkoutLogRequest
-	10, // 23: fitness.v1.AIService.GenerateTrainingPlan:input_type -> fitness.v1.GenerateTrainingPlanRequest
-	22, // 24: fitness.v1.AIService.ListChatMessages:input_type -> fitness.v1.ListChatMessagesRequest
-	24, // 25: fitness.v1.AIService.SendChatMessage:input_type -> fitness.v1.SendChatMessageRequest
+	10, // 20: fitness.v1.FitnessService.GenerateTrainingPlan:input_type -> fitness.v1.GenerateTrainingPlanRequest
+	16, // 21: fitness.v1.FitnessService.CreateWorkoutLog:input_type -> fitness.v1.CreateWorkoutLogRequest
+	18, // 22: fitness.v1.FitnessService.ListWorkoutLogs:input_type -> fitness.v1.ListWorkoutLogsRequest
+	20, // 23: fitness.v1.FitnessService.DeleteWorkoutLog:input_type -> fitness.v1.DeleteWorkoutLogRequest
+	22, // 24: fitness.v1.ChatService.ListChatMessages:input_type -> fitness.v1.ListChatMessagesRequest
+	24, // 25: fitness.v1.ChatService.SendChatMessage:input_type -> fitness.v1.SendChatMessageRequest
 	7,  // 26: fitness.v1.FitnessService.GetProfile:output_type -> fitness.v1.GetProfileResponse
 	9,  // 27: fitness.v1.FitnessService.SaveProfile:output_type -> fitness.v1.SaveProfileResponse
 	13, // 28: fitness.v1.FitnessService.ListTrainingPlans:output_type -> fitness.v1.ListTrainingPlansResponse
 	15, // 29: fitness.v1.FitnessService.GetTrainingPlan:output_type -> fitness.v1.GetTrainingPlanResponse
-	17, // 30: fitness.v1.FitnessService.CreateWorkoutLog:output_type -> fitness.v1.CreateWorkoutLogResponse
-	19, // 31: fitness.v1.FitnessService.ListWorkoutLogs:output_type -> fitness.v1.ListWorkoutLogsResponse
-	21, // 32: fitness.v1.FitnessService.DeleteWorkoutLog:output_type -> fitness.v1.DeleteWorkoutLogResponse
-	11, // 33: fitness.v1.AIService.GenerateTrainingPlan:output_type -> fitness.v1.GenerateTrainingPlanResponse
-	23, // 34: fitness.v1.AIService.ListChatMessages:output_type -> fitness.v1.ListChatMessagesResponse
-	25, // 35: fitness.v1.AIService.SendChatMessage:output_type -> fitness.v1.SendChatMessageResponse
+	11, // 30: fitness.v1.FitnessService.GenerateTrainingPlan:output_type -> fitness.v1.GenerateTrainingPlanResponse
+	17, // 31: fitness.v1.FitnessService.CreateWorkoutLog:output_type -> fitness.v1.CreateWorkoutLogResponse
+	19, // 32: fitness.v1.FitnessService.ListWorkoutLogs:output_type -> fitness.v1.ListWorkoutLogsResponse
+	21, // 33: fitness.v1.FitnessService.DeleteWorkoutLog:output_type -> fitness.v1.DeleteWorkoutLogResponse
+	23, // 34: fitness.v1.ChatService.ListChatMessages:output_type -> fitness.v1.ListChatMessagesResponse
+	25, // 35: fitness.v1.ChatService.SendChatMessage:output_type -> fitness.v1.SendChatMessageResponse
 	26, // [26:36] is the sub-list for method output_type
 	16, // [16:26] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name

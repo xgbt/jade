@@ -10,27 +10,18 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// AIService 负责训练计划生成与 AI 教练对话的 DTO 与域用例之间的适配，并把 Agent 增量通过 SSE 发出。
-type AIService struct {
-	v1.UnimplementedAIServiceServer
+// ChatService 负责 AI 教练对话的 DTO 与域用例之间的适配，并把 Agent 增量通过 SSE 发出。
+type ChatService struct {
+	v1.UnimplementedChatServiceServer
 
-	plans *biz.TrainingPlanUsecase
-	chat  *biz.ChatUsecase
+	chat *biz.ChatUsecase
 }
 
-func NewAIService(plans *biz.TrainingPlanUsecase, chat *biz.ChatUsecase) *AIService {
-	return &AIService{plans: plans, chat: chat}
+func NewChatService(chat *biz.ChatUsecase) *ChatService {
+	return &ChatService{chat: chat}
 }
 
-func (s *AIService) GenerateTrainingPlan(ctx context.Context, _ *v1.GenerateTrainingPlanRequest) (*v1.GenerateTrainingPlanResponse, error) {
-	plan, err := s.plans.GeneratePlan(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return &v1.GenerateTrainingPlanResponse{Plan: toTrainingPlanDTO(plan)}, nil
-}
-
-func (s *AIService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
+func (s *ChatService) ListChatMessages(ctx context.Context, req *v1.ListChatMessagesRequest) (*v1.ListChatMessagesResponse, error) {
 	messages, err := s.chat.ListChatMessages(ctx, req.GetSessionId(), int(req.GetPageSize()))
 	if err != nil {
 		return nil, err
@@ -42,9 +33,9 @@ func (s *AIService) ListChatMessages(ctx context.Context, req *v1.ListChatMessag
 	}, nil
 }
 
-func (s *AIService) SendChatMessage(
+func (s *ChatService) SendChatMessage(
 	req *v1.SendChatMessageRequest,
-	stream v1.AIService_SendChatMessageServer,
+	stream v1.ChatService_SendChatMessageServer,
 ) error {
 	assistant, err := s.chat.Chat(
 		stream.Context(),
