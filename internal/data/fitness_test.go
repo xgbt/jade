@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xgbt/jade/internal/data/ent"
+	"github.com/xgbt/spotter/internal/data/ent"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -23,7 +23,7 @@ func newSQLiteTestData(t *testing.T) *Data {
 
 func newSQLiteTestDataWithDB(t *testing.T) (*Data, *stdsql.DB) {
 	t.Helper()
-	dsn := fmt.Sprintf("file:jade-data-test-%d?mode=memory&cache=shared&_pragma=foreign_keys(1)", time.Now().UnixNano())
+	dsn := fmt.Sprintf("file:spotter-data-test-%d?mode=memory&cache=shared&_pragma=foreign_keys(1)", time.Now().UnixNano())
 	sqlDB, err := stdsql.Open("sqlite", dsn)
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)

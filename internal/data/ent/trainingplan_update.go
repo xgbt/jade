@@ -12,8 +12,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
-	"github.com/xgbt/jade/internal/data/ent/predicate"
-	"github.com/xgbt/jade/internal/data/ent/trainingplan"
+	"github.com/xgbt/spotter/internal/data/ent/predicate"
+	"github.com/xgbt/spotter/internal/data/ent/trainingplan"
 )
 
 // TrainingPlanUpdate is the builder for updating TrainingPlan entities.

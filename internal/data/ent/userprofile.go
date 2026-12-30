@@ -9,7 +9,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/userprofile"
+	"github.com/xgbt/spotter/internal/data/ent/userprofile"
 )
 
 // UserProfile is the model entity for the UserProfile schema.

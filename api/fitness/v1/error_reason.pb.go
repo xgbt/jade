@@ -107,7 +107,7 @@ const file_fitness_v1_error_reason_proto_rawDesc = "" +
 	"\x1eERROR_REASON_WORKOUT_NOT_FOUND\x10\x06\x12 \n" +
 	"\x1cERROR_REASON_WORKOUT_INVALID\x10\a\x12\x1d\n" +
 	"\x19ERROR_REASON_CHAT_INVALID\x10\b\x12\x1c\n" +
-	"\x18ERROR_REASON_CHAT_FAILED\x10\tB(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
+	"\x18ERROR_REASON_CHAT_FAILED\x10\tB+Z)github.com/xgbt/spotter/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_error_reason_proto_rawDescOnce sync.Once

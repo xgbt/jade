@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Jade</string>
-    <string name="title_activity_main">Jade</string>
-    <string name="package_name">com.xgbt.jade</string>
-    <string name="custom_url_scheme">com.xgbt.jade</string>
+    <string name="app_name">Spotter</string>
+    <string name="title_activity_main">Spotter</string>
+    <string name="package_name">com.xgbt.spotter</string>
+    <string name="custom_url_scheme">com.xgbt.spotter</string>
 </resources>

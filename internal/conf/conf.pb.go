@@ -505,7 +505,7 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\n" +
 	"plan_model\x18\x05 \x01(\tR\tplanModel\x123\n" +
 	"\atimeout\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12 \n" +
-	"\vtemperature\x18\a \x01(\x02R\vtemperatureB)Z'github.com/xgbt/jade/internal/conf;confb\x06proto3"
+	"\vtemperature\x18\a \x01(\x02R\vtemperatureB,Z*github.com/xgbt/spotter/internal/conf;confb\x06proto3"
 
 var (
 	file_conf_conf_proto_rawDescOnce sync.Once

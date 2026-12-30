@@ -1,4 +1,4 @@
-# Jade 迭代路线
+# Spotter 迭代路线
 
 > 状态：2026-12-30 按 Soma 业务领域地图重排，并确定产品形态为**单实例云端单体 + 薄客户端**：
 > 业务数据与 RAG 知识库同在一台 PostgreSQL 服务端，Capacitor App 只做 UI 与 SSE；SQLite +
@@ -12,20 +12,20 @@
 
 ## 0. 定位与原则
 
-Jade 是**云端多用户的 AI 健身教练**（单实例部署，每个用户持有自己的数据空间）：身体档案 →
+Spotter 是**云端多用户的 AI 健身教练**（单实例部署，每个用户持有自己的数据空间）：身体档案 →
 Eino 生成结构化训练计划 → 记录训练 → Agent 结合档案/计划/日志复盘 → 生成下一版计划。后端
 Go 1.27 + Kratos v3 + Eino ADK + Ent，前端 React 19 + Vite + Tailwind + Capacitor。**产品形态是
 单实例云端单体**：生产环境所有业务数据与 RAG 知识库位于同一台服务器上的 PostgreSQL
 （`app` 与 `kb` 两个 schema），App 是薄客户端，不持有业务数据库；SQLite + 确定性 mock 仅用于
 本地开发与单测。
 
-与 Soma（SwiftUI + SwiftData 本地优先 iOS 应用）相比，Jade 的区别在于：后端是独立的 Go 服务、
+与 Soma（SwiftUI + SwiftData 本地优先 iOS 应用）相比，Spotter 的区别在于：后端是独立的 Go 服务、
 Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma 继承的是**产品原则与领域模型**，
 不搬 SwiftData 实现细节与 iOS 专属交互（Widget、Live Activity、后台录像等，见第 5 节）。
 
 ### 0.1 从 Soma 继承的原则
 
-| 原则 | Jade 落地含义 |
+| 原则 | Spotter 落地含义 |
 | --- | --- |
 | Chat first | 文字、照片、语音统一进入教练对话；训练、饮食、身体等事实不由传统表单创建，而是由教练对话经固定工具写入。计划/课程编排由专用 GUI 承担，但与对话共用同一数据与校验规则。 |
 | Reviewable by design | AI 写入的训练、饮食、身体、动作库记录都能回看、编辑、删除；每条回复可原位反馈。 |
@@ -57,7 +57,7 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
 
 | 决策 | 采用方案 | 约束 |
 | --- | --- | --- |
-| 知识库仓库 | 独立 Python 仓库 `rag-pipline` | PyMuPDF / python-docx / RapidOCR / RapidTable + 自研层级切片 + psycopg3 + Pydantic；早期 `jade-kb` 骨架废弃 |
+| 知识库仓库 | 独立 Python 仓库 `rag-pipline` | PyMuPDF / python-docx / RapidOCR / RapidTable + 自研层级切片 + psycopg3 + Pydantic；早期 `spotter-kb` 骨架废弃 |
 | 在线存储 | 生产 PostgreSQL + pgvector 单一实例：`app` schema（Ent）与 `kb` schema（rag-pipline） | Python 写 KB 表，Go 只读 `active_chunks` 视图；不复制迁移 SQL；业务记录经 Ent，`internal/data` 注册 pgx 驱动并复用同一套 repo 契约测试。SQLite 仅本地开发与单测 |
 | 媒体存储 | 服务端持久卷（由 Go 提供鉴权后读取），DB 只存引用与元数据 | 对象存储（S3/OSS）与 CDN 列为触发项；媒体不进入 KB，不返回未鉴权的公开直链 |
 | 传输与访问控制 | R0 起 HTTPS + 用户名密码 + 服务端会话（不透明 token，库中只存哈希）；K4 补齐限流与预算 | 登录页可一键进 `demo` 用户；客户端不持有模型 Key；Web 用 `HttpOnly; Secure; SameSite=Lax` Cookie，Capacitor 用 Bearer + 系统安全存储 |
@@ -82,7 +82,7 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
 - **AI**：Eino ADK 单个 `ChatModelAgent`（对话，无工具）+ 独立 `planModel.Generate`（计划生成）；
   DeepSeek 与确定性 mock 双路径
 - **前端**：React 19 + Vite + Tailwind + Capacitor，四页：教练 / 计划 / 记录 / 我的
-- **测试**：`internal/data` repo 契约测试（SQLite 默认，`JADE_TEST_PG_DSN` 门控 PG）、
+- **测试**：`internal/data` repo 契约测试（SQLite 默认，`SPOTTER_TEST_PG_DSN` 门控 PG）、
   `internal/agent` 单测；前端仅构建检查
 - **离线知识库（Python `rag-pipline`）**：M0–M6 完成——解析、层级切片、幂等增量、批量向量化、
   单文档事务发布、离线混合检索评测；`active_chunks` 视图可作为 Go 的只读契约
@@ -107,7 +107,7 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
 
 ## 2. 业务领域地图
 
-| 领域 | Jade 核心对象（规划） | Jade 目标 | 阶段 |
+| 领域 | Spotter 核心对象（规划） | Spotter 目标 | 阶段 |
 | --- | --- | --- | --- |
 | 教练对话与 Agent 运行时 | `chat_messages`、Tool、`pending_actions`、Job/Trace | 流式对话 + 固定工具 + 受控写入 + 记录卡 + 反馈 + 检索证据 | R1 + K |
 | 动作库 | `exercises` | 动作身份、内容与搜索、复用与改名守卫、归档/删除/合并 | R2 |
@@ -135,7 +135,7 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
 - `Makefile verify` 串联 `go test ./...`、`go build`、前端构建；补 `internal/biz` 用例测试
   （fake repo 覆盖 档案 → 生成计划 → 记一条训练 → 对话 → 再生成计划）与 `internal/service`
   测试（SSE `delta`/`final`/`error` 帧、DTO ↔ DO、非法输入）
-- repo 契约测试按 driver 参数化（SQLite 默认、PG 通过 `JADE_TEST_PG_DSN` 开启），修改 repo
+- repo 契约测试按 driver 参数化（SQLite 默认、PG 通过 `SPOTTER_TEST_PG_DSN` 开启），修改 repo
   时保持通过
 - 守住 storage 边界：`biz` 只依赖 Repo 接口与 DO；避免 SQLite 专有语法
 - `ChatView` 加 `AbortController`；断流或缺少 `done` 时回滚乐观消息并重载历史
@@ -149,9 +149,9 @@ Agent 与数据都在云端，设备上没有业务事实来源。因此从 Soma
   `GET /v1/auth/me`；登录页支持一键进入预置 `demo` 用户；所有业务表加 `user_id`，Repo、
   `ContextLoader`、工具调用、导出导入按会话里的 `user_id` 隔离；登录/注册按 IP 限流、失败退避、
   统一错误文案（防用户名枚举）、用户不存在时也跑一次假哈希；Nginx 终止 HTTPS、CORS 白名单、
-  Go/PostgreSQL 不对公网暴露；`internal/data` 注册 pgx 驱动，PostgreSQL 通过 `JADE_TEST_PG_DSN`
+  Go/PostgreSQL 不对公网暴露；`internal/data` 注册 pgx 驱动，PostgreSQL 通过 `SPOTTER_TEST_PG_DSN`
   跑通既有 repo 契约测试，`app` schema 由 Ent 管理、与 `kb` schema 同库不同 schema；生产关闭
-  `auto_migrate`，迁移显式执行；现有 `jade.db` 数据迁移到默认用户
+  `auto_migrate`，迁移显式执行；现有 `spotter.db` 数据迁移到默认用户
 
 **退出标准**：`make verify` 通过；mock 闭环可走通；真实模型冒烟通过；错误不留下假 assistant
 消息；repo 契约测试在 SQLite 与 PostgreSQL 上均通过且用例不依赖具体 driver；`pending_actions`
@@ -421,7 +421,7 @@ Apple 健康 / Health Connect 导入适配列为触发项（移动端平台确�
 ## 4. 并行工作流 K：知识库 RAG
 
 > 离线侧由独立 Python 仓库 `rag-pipline`（`/Users/xgbt/rag-pipline`）承载，M0–M6 已完成；
-> Go 侧读取契约见 [`docs/kb-contract.md`](kb-contract.md)。早期 `jade-kb` 不再作为 owner。
+> Go 侧读取契约见 [`docs/kb-contract.md`](kb-contract.md)。早期 `spotter-kb` 不再作为 owner。
 
 ### K1 数据契约与离线 RAG（第 1–2 周；离线管线已完成，语料待补）
 

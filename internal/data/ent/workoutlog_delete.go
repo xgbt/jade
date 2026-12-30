@@ -8,8 +8,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/xgbt/jade/internal/data/ent/predicate"
-	"github.com/xgbt/jade/internal/data/ent/workoutlog"
+	"github.com/xgbt/spotter/internal/data/ent/predicate"
+	"github.com/xgbt/spotter/internal/data/ent/workoutlog"
 )
 
 // WorkoutLogDelete is the builder for deleting a WorkoutLog entity.

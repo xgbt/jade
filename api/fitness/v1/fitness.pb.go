@@ -1501,7 +1501,7 @@ const file_fitness_v1_fitness_proto_rawDesc = "" +
 	"\x10DeleteWorkoutLog\x12#.fitness.v1.DeleteWorkoutLogRequest\x1a$.fitness.v1.DeleteWorkoutLogResponse\"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/fitness/workouts/{id}2\x81\x02\n" +
 	"\vChatService\x12x\n" +
 	"\x10ListChatMessages\x12#.fitness.v1.ListChatMessagesRequest\x1a$.fitness.v1.ListChatMessagesResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/chat/messages\x12x\n" +
-	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a#.fitness.v1.SendChatMessageResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/chat/stream0\x01B(Z&github.com/xgbt/jade/api/fitness/v1;v1b\x06proto3"
+	"\x0fSendChatMessage\x12\".fitness.v1.SendChatMessageRequest\x1a#.fitness.v1.SendChatMessageResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/chat/stream0\x01B+Z)github.com/xgbt/spotter/api/fitness/v1;v1b\x06proto3"
 
 var (
 	file_fitness_v1_fitness_proto_rawDescOnce sync.Once

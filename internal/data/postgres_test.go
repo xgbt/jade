@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/xgbt/jade/internal/data/ent"
+	"github.com/xgbt/spotter/internal/data/ent"
 
 	"entgo.io/ent/dialect"
 )
@@ -13,15 +13,15 @@ import (
 // TestFitnessRepoContractPostgres 对 PostgreSQL 运行同一套驱动无关的仓储契约测试。
 // 该测试默认按需开启，保证本地 SQLite 测试自包含：
 //
-//	JADE_TEST_PG_DSN='postgres://user:pass@localhost:5432/jade_test?sslmode=disable' \
+//	SPOTTER_TEST_PG_DSN='postgres://user:pass@localhost:5432/spotter_test?sslmode=disable' \
 //	    go test ./internal/data -run TestFitnessRepoContractPostgres -v
 //
 // DSN 必须指向一次性测试库。internal/data 切换到 PostgreSQL（见 ROADMAP.md）时，
 // 注册 PostgreSQL 驱动（例如 pgx stdlib），并继续用本测试作为契约门禁。
 func TestFitnessRepoContractPostgres(t *testing.T) {
-	dsn := os.Getenv("JADE_TEST_PG_DSN")
+	dsn := os.Getenv("SPOTTER_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set JADE_TEST_PG_DSN to run the PostgreSQL repo contract test")
+		t.Skip("set SPOTTER_TEST_PG_DSN to run the PostgreSQL repo contract test")
 	}
 	runFitnessRepoContract(t, func(t *testing.T) *Data {
 		t.Helper()

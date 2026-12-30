@@ -6,7 +6,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/xgbt/jade/internal/data/ent"
+	"github.com/xgbt/spotter/internal/data/ent"
 )
 
 // The ChatMessageFunc type is an adapter to allow the use of ordinary

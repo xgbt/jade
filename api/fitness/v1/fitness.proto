@@ -6,7 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
+option go_package = "github.com/xgbt/spotter/api/fitness/v1;v1";
 
 // FitnessService 暴露身体档案、训练计划（含 AI 生成）与训练记录等确定性资源接口。
 // 在加入鉴权之前，它有意保持单档案设计。

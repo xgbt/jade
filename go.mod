@@ -1,4 +1,4 @@
-module github.com/xgbt/jade
+module github.com/xgbt/spotter
 
 go 1.27.0
 

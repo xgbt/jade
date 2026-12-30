@@ -1,4 +1,4 @@
-package com.xgbt.jade;
+package com.xgbt.spotter;
 
 import com.getcapacitor.BridgeActivity;
 

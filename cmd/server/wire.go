@@ -6,12 +6,12 @@ package main
 import (
 	"log/slog"
 
-	"github.com/xgbt/jade/internal/agent"
-	"github.com/xgbt/jade/internal/biz"
-	"github.com/xgbt/jade/internal/conf"
-	"github.com/xgbt/jade/internal/data"
-	"github.com/xgbt/jade/internal/server"
-	"github.com/xgbt/jade/internal/service"
+	"github.com/xgbt/spotter/internal/agent"
+	"github.com/xgbt/spotter/internal/biz"
+	"github.com/xgbt/spotter/internal/conf"
+	"github.com/xgbt/spotter/internal/data"
+	"github.com/xgbt/spotter/internal/server"
+	"github.com/xgbt/spotter/internal/service"
 
 	"github.com/go-kratos/kratos/v3"
 	"github.com/google/wire"

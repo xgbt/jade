@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xgbt/jade/internal/biz"
-	"github.com/xgbt/jade/internal/conf"
+	"github.com/xgbt/spotter/internal/biz"
+	"github.com/xgbt/spotter/internal/conf"
 
 	"github.com/cloudwego/eino/schema"
 )

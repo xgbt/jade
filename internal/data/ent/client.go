@@ -10,15 +10,15 @@ import (
 	"reflect"
 
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/migrate"
+	"github.com/xgbt/spotter/internal/data/ent/migrate"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-	"github.com/xgbt/jade/internal/data/ent/chatmessage"
-	"github.com/xgbt/jade/internal/data/ent/trainingplan"
-	"github.com/xgbt/jade/internal/data/ent/userprofile"
-	"github.com/xgbt/jade/internal/data/ent/workoutlog"
+	"github.com/xgbt/spotter/internal/data/ent/chatmessage"
+	"github.com/xgbt/spotter/internal/data/ent/trainingplan"
+	"github.com/xgbt/spotter/internal/data/ent/userprofile"
+	"github.com/xgbt/spotter/internal/data/ent/workoutlog"
 )
 
 // Client is the client that holds all ent builders.

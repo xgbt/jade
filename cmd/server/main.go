@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/xgbt/jade/internal/conf"
+	"github.com/xgbt/spotter/internal/conf"
 
 	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	"github.com/go-kratos/kratos/v3"

@@ -3,9 +3,9 @@ package server
 import (
 	stdhttp "net/http"
 
-	v1 "github.com/xgbt/jade/api/fitness/v1"
-	"github.com/xgbt/jade/internal/conf"
-	"github.com/xgbt/jade/internal/service"
+	v1 "github.com/xgbt/spotter/api/fitness/v1"
+	"github.com/xgbt/spotter/internal/conf"
+	"github.com/xgbt/spotter/internal/service"
 
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
 	"github.com/go-kratos/kratos/v3/middleware/validate"

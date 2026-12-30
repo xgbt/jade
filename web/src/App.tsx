@@ -193,13 +193,13 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="app-shell flex min-h-dvh items-center justify-center bg-gradient-to-b from-jade-800 to-jade-600 text-white">
+      <div className="app-shell flex min-h-dvh items-center justify-center bg-gradient-to-b from-spotter-800 to-spotter-600 text-white">
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] border border-white/20 bg-white/10 text-2xl font-black backdrop-blur">
-            J
+            S
           </div>
-          <div className="text-lg font-black tracking-[0.18em]">JADE</div>
-          <div className="mt-2 flex items-center justify-center gap-2 text-xs text-jade-100/65">
+          <div className="text-lg font-black tracking-[0.18em]">SPOTTER</div>
+          <div className="mt-2 flex items-center justify-center gap-2 text-xs text-spotter-100/65">
             <RefreshIcon className="h-3.5 w-3.5 animate-spin" />
             正在同步你的训练闭环
           </div>
@@ -215,12 +215,12 @@ export default function App() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
             <AlertIcon className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-xl font-black text-ink">无法连接 Jade 服务端</h1>
-          <p className="mt-2 text-sm leading-6 text-jade-900/55">{fatalError}</p>
+          <h1 className="mt-4 text-xl font-black text-ink">无法连接 Spotter 服务端</h1>
+          <p className="mt-2 text-sm leading-6 text-spotter-900/55">{fatalError}</p>
           <button
             type="button"
             onClick={() => void bootstrap()}
-            className="mt-5 w-full rounded-2xl bg-jade-700 px-4 py-3 font-bold text-white"
+            className="mt-5 w-full rounded-2xl bg-spotter-700 px-4 py-3 font-bold text-white"
           >
             重新连接
           </button>
@@ -239,20 +239,20 @@ export default function App() {
 
   return (
     <div className="app-shell flex h-dvh flex-col">
-      <header className="safe-top shrink-0 border-b border-jade-900/6 bg-white/82 px-4 pb-3 pt-3 backdrop-blur-xl">
+      <header className="safe-top shrink-0 border-b border-spotter-900/6 bg-white/82 px-4 pb-3 pt-3 backdrop-blur-xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-jade-700 text-sm font-black text-white shadow-[0_6px_16px_rgba(25,86,58,.2)]">
-              J
+            <div className="flex h-9 w-9 items-center justify-center rounded-[13px] bg-spotter-700 text-sm font-black text-white shadow-[0_6px_16px_rgba(25,86,58,.2)]">
+              S
             </div>
             <div>
-              <div className="text-sm font-black tracking-[0.16em] text-jade-900">JADE</div>
-              <div className="text-[10px] font-semibold text-jade-900/40">AI FITNESS COACH</div>
+              <div className="text-sm font-black tracking-[0.16em] text-spotter-900">SPOTTER</div>
+              <div className="text-[10px] font-semibold text-spotter-900/40">AI FITNESS COACH</div>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-jade-200 bg-jade-50 px-3 py-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-jade-500" />
-            <span className="max-w-[130px] truncate text-[11px] font-bold text-jade-800">
+          <div className="flex items-center gap-2 rounded-full border border-spotter-200 bg-spotter-50 px-3 py-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-spotter-500" />
+            <span className="max-w-[130px] truncate text-[11px] font-bold text-spotter-800">
               {profile.goal} · {profile.days_per_week}天/周
             </span>
           </div>
@@ -265,7 +265,7 @@ export default function App() {
             className={`rounded-2xl px-4 py-2.5 text-center text-sm font-semibold shadow-xl backdrop-blur ${
               toast.tone === 'error'
                 ? 'bg-red-600/94 text-white'
-                : 'bg-jade-900/94 text-white'
+                : 'bg-spotter-900/94 text-white'
             }`}
           >
             {toast.message}
@@ -312,7 +312,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="safe-bottom shrink-0 border-t border-jade-900/6 bg-white/92 px-3 pt-2 backdrop-blur-xl">
+      <nav className="safe-bottom shrink-0 border-t border-spotter-900/6 bg-white/92 px-3 pt-2 backdrop-blur-xl">
         <div className="grid grid-cols-4 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
@@ -324,13 +324,13 @@ export default function App() {
                 onClick={() => setTab(item.id)}
                 className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[10px] font-bold transition ${
                   selected
-                    ? 'bg-jade-50 text-jade-800'
-                    : 'text-jade-900/38 hover:text-jade-700'
+                    ? 'bg-spotter-50 text-spotter-800'
+                    : 'text-spotter-900/38 hover:text-spotter-700'
                 }`}
               >
                 <span
                   className={`flex h-7 w-10 items-center justify-center rounded-xl transition ${
-                    selected ? 'bg-jade-700 text-white shadow-sm' : ''
+                    selected ? 'bg-spotter-700 text-white shadow-sm' : ''
                   }`}
                 >
                   <Icon className="h-5 w-5" />

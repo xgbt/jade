@@ -1,6 +1,6 @@
-# Jade · AI 健身教练
+# Spotter · AI 健身教练
 
-Jade 是一个移动端优先的 AI 健身闭环应用：
+Spotter 是一个移动端优先的 AI 健身闭环应用：
 
 **身体档案 → Eino 生成结构化训练计划 → 记录训练数据 → Agent 结合档案/计划/日志复盘 → 生成下一版计划**
 
@@ -78,7 +78,7 @@ DeepSeek 默认使用 `https://api.deepseek.com` 和 `deepseek-flash`。如需�
 
 ```bash
 KRATOS_DATABASE_DRIVER=mysql \
-KRATOS_DATABASE_SOURCE='user:password@tcp(127.0.0.1:3306)/jade?parseTime=True&charset=utf8mb4&loc=Local' \
+KRATOS_DATABASE_SOURCE='user:password@tcp(127.0.0.1:3306)/spotter?parseTime=True&charset=utf8mb4&loc=Local' \
 go run ./cmd/server -conf ./configs
 ```
 
@@ -102,7 +102,7 @@ make verify
 
 `make verify` 串联 `go test ./...`、`go build ./...`（输出到 `bin/`）和前端 `npm run build`。
 
-- 默认 SQLite 上运行 repo 契约测试（`internal/data/contract_test.go`）；设置 `JADE_TEST_PG_DSN` 后，同一套用例也会对 PostgreSQL 运行（切 PG 前需先在 `internal/data` 注册 PG 驱动）。
+- 默认 SQLite 上运行 repo 契约测试（`internal/data/contract_test.go`）；设置 `SPOTTER_TEST_PG_DSN` 后，同一套用例也会对 PostgreSQL 运行（切 PG 前需先在 `internal/data` 注册 PG 驱动）。
 - `internal/service` 测试用 fake usecase 覆盖 DTO↔DO 转换、非法输入和 SSE `delta` / `final` 帧；`internal/biz` 测试用 fake repo 覆盖档案 → 计划 → 训练记录 → 对话 → 再生成计划闭环及各类校验错误。
 - 前端 `ChatView` 在断流、缺少 `done` 帧或用户停止生成时回滚乐观消息并重新拉取服务端历史。
 
@@ -173,7 +173,7 @@ npx cap open android
 ## 知识库（RAG）分工
 
 - 知识库的 schema、迁移、离线摄取/切片/向量化/发布与离线评测在独立 Python 仓库 `rag-pipline`
-  （`/Users/xgbt/rag-pipline`）中，M0–M6 已完成；早期规划名 `jade-kb` 的骨架已废弃。
+  （`/Users/xgbt/rag-pipline`）中，M0–M6 已完成；早期规划名 `spotter-kb` 的骨架已废弃。
 - 本仓库（Go）只读 PostgreSQL 的 `active_chunks` 视图与当前生效版本的 `sections`，不执行
   KB 的 DDL/DML，也不复制迁移 SQL。
 - Go 侧读取契约（`active_chunks` 列、`rag_search_tokens` 全文查询、RRF、`metadata` 词表、

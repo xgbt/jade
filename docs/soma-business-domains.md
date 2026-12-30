@@ -318,11 +318,11 @@ Soma 是一个**无账户、本地优先、聊天驱动的 iOS 私人身体智�
 - 按模型标称窗口预裁切上下文（只有供应商明确报超限才减半）。
 - 默认开启远程持续处理；未经明确授权的删除/外发。
 
-## 7. 与 Jade 对照的简明参考
+## 7. 与 Spotter 对照的简明参考
 
-> Jade 当前实现见 Jade 自身 `README.md` / `ROADMAP.md`；下表只把 Soma 领域映射到 Jade 现有与已规划能力的对照面，不作为 Jade 范围决策。
+> Spotter 当前实现见 Spotter 自身 `README.md` / `ROADMAP.md`；下表只把 Soma 领域映射到 Spotter 现有与已规划能力的对照面，不作为 Spotter 范围决策。
 
-| Soma 领域 | Jade 现状/路线对应 | 可复用的需求要点 |
+| Soma 领域 | Spotter 现状/路线对应 | 可复用的需求要点 |
 | --- | --- | --- |
 | 教练对话与 Agent 运行时 | 已有 Eino 流式对话 + 持久 `chat_messages`；路线含工具化与 RAG（P2） | 固定 Tool Schema、本机/服务端边界、SSE 增量与 final 帧、失败不丢消息、上下文与 Skills |
 | 动作库 | 路线 M1 | 动作稳定 ID、规范名唯一、复用/歧义、来源与离线内容 |

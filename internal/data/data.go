@@ -4,8 +4,8 @@ import (
 	"context"
 	stdSQL "database/sql"
 
-	"github.com/xgbt/jade/internal/conf"
-	"github.com/xgbt/jade/internal/data/ent"
+	"github.com/xgbt/spotter/internal/conf"
+	"github.com/xgbt/spotter/internal/data/ent"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"

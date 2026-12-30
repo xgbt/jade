@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	v1 "github.com/xgbt/jade/api/fitness/v1"
+	v1 "github.com/xgbt/spotter/api/fitness/v1"
 
 	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/google/uuid"

@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.xgbt.jade',
-  appName: 'Jade',
+  appId: 'com.xgbt.spotter',
+  appName: 'Spotter',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

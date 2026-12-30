@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xgbt/jade/internal/biz"
-	"github.com/xgbt/jade/internal/conf"
+	"github.com/xgbt/spotter/internal/biz"
+	"github.com/xgbt/spotter/internal/conf"
 
 	"github.com/cloudwego/eino-ext/components/model/deepseek"
 	"github.com/cloudwego/eino/adk"
@@ -84,7 +84,7 @@ func NewFitnessAgent(c *conf.AI) (Agent, error) {
 
 func newCoachRunner(chatModel model.BaseChatModel) (*adk.Runner, error) {
 	coach, err := adk.NewChatModelAgent(context.Background(), &adk.ChatModelAgentConfig{
-		Name:          "jade_fitness_coach",
+		Name:          "spotter_fitness_coach",
 		Description:   "Profile-aware fitness coach that reviews plans and workout logs.",
 		Instruction:   coachInstruction,
 		Model:         chatModel,

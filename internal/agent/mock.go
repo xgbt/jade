@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/xgbt/jade/internal/biz"
+	"github.com/xgbt/spotter/internal/biz"
 )
 
 const mockChunkRunes = 12

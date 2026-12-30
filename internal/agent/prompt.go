@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/xgbt/jade/internal/biz"
+	"github.com/xgbt/spotter/internal/biz"
 
 	"github.com/cloudwego/eino/schema"
 )
 
 // coachInstruction 中的 {Profile} / {Plan} / {Logs} 占位符由 adk.WithSessionValues 注入。
-const coachInstruction = `你是 Jade 的 AI 健身教练，负责基于用户档案、当前训练计划和近期训练记录给出安全、可执行的建议。
+const coachInstruction = `你是 Spotter 的 AI 健身教练，负责基于用户档案、当前训练计划和近期训练记录给出安全、可执行的建议。
 【用户档案】
 {Profile}
 【当前计划】

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package fitness.v1;
 
-option go_package = "github.com/xgbt/jade/api/fitness/v1;v1";
+option go_package = "github.com/xgbt/spotter/api/fitness/v1;v1";
 
 enum ErrorReason {
   ERROR_REASON_UNSPECIFIED = 0;

@@ -13,11 +13,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/chatmessage"
-	"github.com/xgbt/jade/internal/data/ent/predicate"
-	"github.com/xgbt/jade/internal/data/ent/trainingplan"
-	"github.com/xgbt/jade/internal/data/ent/userprofile"
-	"github.com/xgbt/jade/internal/data/ent/workoutlog"
+	"github.com/xgbt/spotter/internal/data/ent/chatmessage"
+	"github.com/xgbt/spotter/internal/data/ent/predicate"
+	"github.com/xgbt/spotter/internal/data/ent/trainingplan"
+	"github.com/xgbt/spotter/internal/data/ent/userprofile"
+	"github.com/xgbt/spotter/internal/data/ent/workoutlog"
 )
 
 const (

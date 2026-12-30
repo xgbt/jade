@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  --color-jade-50: #f1f8f3;
-  --color-jade-100: #dceee1;
-  --color-jade-200: #b9ddc4;
-  --color-jade-300: #86c39c;
-  --color-jade-400: #51a474;
-  --color-jade-500: #2f875a;
-  --color-jade-600: #206c47;
-  --color-jade-700: #19563a;
-  --color-jade-800: #164430;
-  --color-jade-900: #123828;
+  --color-spotter-50: #f1f8f3;
+  --color-spotter-100: #dceee1;
+  --color-spotter-200: #b9ddc4;
+  --color-spotter-300: #86c39c;
+  --color-spotter-400: #51a474;
+  --color-spotter-500: #2f875a;
+  --color-spotter-600: #206c47;
+  --color-spotter-700: #19563a;
+  --color-spotter-800: #164430;
+  --color-spotter-900: #123828;
   --color-ink: #18231d;
   --color-cream: #f7f4eb;
 }
@@ -112,14 +112,14 @@ button {
 }
 
 .field:focus {
-  border-color: var(--color-jade-400);
+  border-color: var(--color-spotter-400);
   box-shadow: 0 0 0 4px rgba(81, 164, 116, 0.13);
 }
 
 .chat-streaming::after {
   content: "▍";
   margin-left: 2px;
-  color: var(--color-jade-500);
+  color: var(--color-spotter-500);
   animation: blink 0.9s steps(1) infinite;
 }
 

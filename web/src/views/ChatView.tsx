@@ -125,15 +125,15 @@ export function ChatView({
       <div ref={scrollRef} className="no-scrollbar flex-1 overflow-y-auto px-4 pb-4 pt-3">
         {messages.length === 0 && !streaming && (
           <div className="mb-5 space-y-4">
-            <div className="rounded-[26px] bg-gradient-to-br from-jade-800 to-jade-600 p-5 text-white shadow-[0_18px_45px_rgba(22,68,48,.22)]">
-              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-jade-100">
+            <div className="rounded-[26px] bg-gradient-to-br from-spotter-800 to-spotter-600 p-5 text-white shadow-[0_18px_45px_rgba(22,68,48,.22)]">
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-spotter-100">
                 <SparklesIcon className="h-4 w-4" />
                 你的档案已注入教练上下文
               </div>
               <h2 className="text-xl font-black tracking-tight">
                 {profile.goal} · 每周 {profile.days_per_week} 天
               </h2>
-              <p className="mt-2 text-sm leading-6 text-jade-50/80">
+              <p className="mt-2 text-sm leading-6 text-spotter-50/80">
                 {activePlan
                   ? `当前计划「${activePlan.name}」和训练记录都会参与复盘。`
                   : '先生成一份训练计划，再开始记录训练，我会逐步帮你调整负荷。'}
@@ -142,7 +142,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={onOpenPlan}
-                  className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-bold text-jade-800"
+                  className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-bold text-spotter-800"
                 >
                   去生成计划
                 </button>
@@ -150,7 +150,7 @@ export function ChatView({
             </div>
 
             <div className="card rounded-[24px] p-4">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-jade-800/45">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-spotter-800/45">
                 可以这样问我
               </p>
               <div className="space-y-2">
@@ -159,7 +159,7 @@ export function ChatView({
                     key={prompt}
                     type="button"
                     onClick={() => void send(prompt)}
-                    className="w-full rounded-2xl bg-jade-50 px-4 py-3 text-left text-sm font-semibold text-jade-800 transition hover:bg-jade-100"
+                    className="w-full rounded-2xl bg-spotter-50 px-4 py-3 text-left text-sm font-semibold text-spotter-800 transition hover:bg-spotter-100"
                   >
                     {prompt}
                   </button>
@@ -178,15 +178,15 @@ export function ChatView({
                 className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 {!isUser && (
-                  <div className="mr-2.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-jade-700 text-xs font-black text-white shadow-sm">
+                  <div className="mr-2.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-spotter-700 text-xs font-black text-white shadow-sm">
                     J
                   </div>
                 )}
                 <div
                   className={`max-w-[82%] whitespace-pre-wrap rounded-[20px] px-4 py-3 text-sm leading-6 ${
                     isUser
-                      ? 'rounded-br-md bg-jade-700 text-white shadow-[0_8px_18px_rgba(25,86,58,.18)]'
-                      : 'rounded-bl-md border border-jade-900/8 bg-white text-ink shadow-sm'
+                      ? 'rounded-br-md bg-spotter-700 text-white shadow-[0_8px_18px_rgba(25,86,58,.18)]'
+                      : 'rounded-bl-md border border-spotter-900/8 bg-white text-ink shadow-sm'
                   }`}
                 >
                   {message.content}
@@ -197,17 +197,17 @@ export function ChatView({
 
           {(streaming || sending) && (
             <div className="flex justify-start">
-              <div className="mr-2.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-jade-700 text-xs font-black text-white shadow-sm">
+              <div className="mr-2.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-spotter-700 text-xs font-black text-white shadow-sm">
                 J
               </div>
-              <div className="max-w-[82%] whitespace-pre-wrap rounded-[20px] rounded-bl-md border border-jade-900/8 bg-white px-4 py-3 text-sm leading-6 text-ink shadow-sm">
+              <div className="max-w-[82%] whitespace-pre-wrap rounded-[20px] rounded-bl-md border border-spotter-900/8 bg-white px-4 py-3 text-sm leading-6 text-ink shadow-sm">
                 {streaming ? (
                   <span className="chat-streaming">{streaming}</span>
                 ) : (
-                  <span className="flex items-center gap-2 text-jade-800/55">
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-jade-500 [animation-delay:-.2s]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-jade-500 [animation-delay:-.1s]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-jade-500" />
+                  <span className="flex items-center gap-2 text-spotter-800/55">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-spotter-500 [animation-delay:-.2s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-spotter-500 [animation-delay:-.1s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-spotter-500" />
                   </span>
                 )}
               </div>
@@ -223,7 +223,7 @@ export function ChatView({
         )}
       </div>
 
-      <div className="border-t border-jade-900/6 bg-white/90 px-4 pb-3 pt-3 backdrop-blur-xl">
+      <div className="border-t border-spotter-900/6 bg-white/90 px-4 pb-3 pt-3 backdrop-blur-xl">
         {messages.length > 0 && (
           <div className="no-scrollbar -mx-1 mb-2.5 flex gap-2 overflow-x-auto px-1 pb-1">
             {QUICK_PROMPTS.slice(0, 2).map((prompt) => (
@@ -232,7 +232,7 @@ export function ChatView({
                 type="button"
                 disabled={sending}
                 onClick={() => void send(prompt)}
-                className="shrink-0 rounded-full border border-jade-200 bg-jade-50 px-3 py-1.5 text-xs font-semibold text-jade-800 disabled:opacity-50"
+                className="shrink-0 rounded-full border border-spotter-200 bg-spotter-50 px-3 py-1.5 text-xs font-semibold text-spotter-800 disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -258,7 +258,7 @@ export function ChatView({
               type="button"
               onClick={() => controllerRef.current?.abort()}
               aria-label="停止生成"
-              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-jade-100 text-jade-800 transition hover:bg-jade-200"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-spotter-100 text-spotter-800 transition hover:bg-spotter-200"
             >
               <span className="block h-3 w-3 rounded-[2px] bg-current" />
             </button>
@@ -267,7 +267,7 @@ export function ChatView({
               type="submit"
               disabled={!input.trim()}
               aria-label="发送消息"
-              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-jade-700 text-white shadow-[0_8px_20px_rgba(25,86,58,.23)] transition enabled:hover:bg-jade-800 disabled:cursor-not-allowed disabled:bg-jade-200"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-spotter-700 text-white shadow-[0_8px_20px_rgba(25,86,58,.23)] transition enabled:hover:bg-spotter-800 disabled:cursor-not-allowed disabled:bg-spotter-200"
             >
               <SendIcon className="h-5 w-5" />
             </button>

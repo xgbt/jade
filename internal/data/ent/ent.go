@@ -12,10 +12,10 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"github.com/xgbt/jade/internal/data/ent/chatmessage"
-	"github.com/xgbt/jade/internal/data/ent/trainingplan"
-	"github.com/xgbt/jade/internal/data/ent/userprofile"
-	"github.com/xgbt/jade/internal/data/ent/workoutlog"
+	"github.com/xgbt/spotter/internal/data/ent/chatmessage"
+	"github.com/xgbt/spotter/internal/data/ent/trainingplan"
+	"github.com/xgbt/spotter/internal/data/ent/userprofile"
+	"github.com/xgbt/spotter/internal/data/ent/workoutlog"
 )
 
 // ent aliases to avoid import conflicts in user's code.

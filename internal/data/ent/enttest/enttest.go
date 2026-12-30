@@ -5,12 +5,12 @@ package enttest
 import (
 	"context"
 
-	"github.com/xgbt/jade/internal/data/ent"
+	"github.com/xgbt/spotter/internal/data/ent"
 	// required by schema hooks.
-	_ "github.com/xgbt/jade/internal/data/ent/runtime"
+	_ "github.com/xgbt/spotter/internal/data/ent/runtime"
 
 	"entgo.io/ent/dialect/sql/schema"
-	"github.com/xgbt/jade/internal/data/ent/migrate"
+	"github.com/xgbt/spotter/internal/data/ent/migrate"
 )
 
 type (

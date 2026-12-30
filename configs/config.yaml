@@ -11,7 +11,7 @@ data:
     # an external service. Override with KRATOS_DATABASE_DRIVER /
     # KRATOS_DATABASE_SOURCE in production (for example MySQL).
     driver: "${DATABASE_DRIVER:sqlite}"
-    source: "${DATABASE_SOURCE:file:jade.db?cache=shared&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)}"
+    source: "${DATABASE_SOURCE:file:spotter.db?cache=shared&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)}"
     debug: false
     auto_migrate: true
 ai:

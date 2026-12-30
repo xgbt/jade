@@ -10,7 +10,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/userprofile"
+	"github.com/xgbt/spotter/internal/data/ent/userprofile"
 )
 
 // UserProfileCreate is the builder for creating a UserProfile entity.

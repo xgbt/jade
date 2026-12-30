@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Repository Guidelines
 
-Jade 是一个移动端优先的 AI 健身教练应用：身体档案 → Eino 生成结构化训练计划 →
+Spotter 是一个移动端优先的 AI 健身教练应用：身体档案 → Eino 生成结构化训练计划 →
 记录训练 → Agent 结合档案/计划/日志复盘 → 生成下一版计划。后端是 Go 1.27 + Kratos v3 +
 Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor，默认 SQLite（可切 MySQL）。
 初版按**单用户本地应用**实现，没有鉴权/多用户；`user_profile.id` 为后续账号体系预留。
@@ -20,7 +20,7 @@ Eino ADK + Ent，前端是 React 19 + Vite + Tailwind + Capacitor，默认 SQLit
 go run ./cmd/server -conf ./configs   # HTTP :8000 / gRPC :9000 / GET /healthz
 go test ./...                         # 全部 Go 测试
 go test ./internal/biz -run TestCoreLoop -v   # 单个测试
-JADE_TEST_PG_DSN='postgres://...' go test ./internal/data -run TestFitnessRepoContractPostgres -v
+SPOTTER_TEST_PG_DSN='postgres://...' go test ./internal/data -run TestFitnessRepoContractPostgres -v
 make verify                           # go test + go build(→bin/) + 前端 npm run build
 make build
 ```
@@ -192,7 +192,7 @@ openapi.yaml              make api 生成的 OpenAPI
   `auto_migrate` 仅用于本地开发。
 - 把驱动错误映射为 `biz` 错误（如 `ent.IsNotFound` → `biz.ErrProfileNotFound`）。
 - 仓储行为由驱动无关的契约测试锁定：`internal/data/contract_test.go` 的
-  `runFitnessRepoContract`，SQLite 默认跑，PostgreSQL 通过 `JADE_TEST_PG_DSN` 开启。
+  `runFitnessRepoContract`，SQLite 默认跑，PostgreSQL 通过 `SPOTTER_TEST_PG_DSN` 开启。
   修改 repo 时保持契约测试通过；不要用 SQLite mock 假测 PG 特性。
 
 **server**（`internal/server/`）

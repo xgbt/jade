@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xgbt/jade/internal/biz"
+	"github.com/xgbt/spotter/internal/biz"
 
 	"github.com/google/uuid"
 )

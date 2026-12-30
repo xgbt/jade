@@ -76,7 +76,7 @@ export function ProfileForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="mb-2 block text-xs font-semibold text-jade-800/65">身高 / cm</span>
+          <span className="mb-2 block text-xs font-semibold text-spotter-800/65">身高 / cm</span>
           <input
             className="field text-lg font-bold"
             inputMode="decimal"
@@ -86,7 +86,7 @@ export function ProfileForm({
           />
         </label>
         <label className="block">
-          <span className="mb-2 block text-xs font-semibold text-jade-800/65">体重 / kg</span>
+          <span className="mb-2 block text-xs font-semibold text-spotter-800/65">体重 / kg</span>
           <input
             className="field text-lg font-bold"
             inputMode="decimal"
@@ -98,7 +98,7 @@ export function ProfileForm({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold text-jade-800/65">核心目标</legend>
+        <legend className="mb-2 text-xs font-semibold text-spotter-800/65">核心目标</legend>
         <div className="flex flex-wrap gap-2">
           {GOALS.map((item) => {
             const selected = goal === item
@@ -109,8 +109,8 @@ export function ProfileForm({
                 onClick={() => setGoal(item)}
                 className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
                   selected
-                    ? 'bg-jade-700 text-white shadow-[0_6px_16px_rgba(25,86,58,.22)]'
-                    : 'bg-jade-50 text-jade-800 hover:bg-jade-100'
+                    ? 'bg-spotter-700 text-white shadow-[0_6px_16px_rgba(25,86,58,.22)]'
+                    : 'bg-spotter-50 text-spotter-800 hover:bg-spotter-100'
                 }`}
               >
                 {item}
@@ -121,7 +121,7 @@ export function ProfileForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold text-jade-800/65">可用器械（可多选）</legend>
+        <legend className="mb-2 text-xs font-semibold text-spotter-800/65">可用器械（可多选）</legend>
         <div className="grid grid-cols-2 gap-2">
           {EQUIPMENT_OPTIONS.map((item) => {
             const selected = equipment.includes(item)
@@ -132,14 +132,14 @@ export function ProfileForm({
                 onClick={() => toggleEquipment(item)}
                 className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
                   selected
-                    ? 'border-jade-500 bg-jade-50 text-jade-800'
-                    : 'border-jade-900/8 bg-white text-jade-900/60'
+                    ? 'border-spotter-500 bg-spotter-50 text-spotter-800'
+                    : 'border-spotter-900/8 bg-white text-spotter-900/60'
                 }`}
               >
                 {item}
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                    selected ? 'bg-jade-600 text-white' : 'bg-jade-900/5'
+                    selected ? 'bg-spotter-600 text-white' : 'bg-spotter-900/5'
                   }`}
                 >
                   {selected && <CheckIcon className="h-3.5 w-3.5" />}
@@ -151,8 +151,8 @@ export function ProfileForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold text-jade-800/65">每周训练天数</legend>
-        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-jade-50 p-1.5">
+        <legend className="mb-2 text-xs font-semibold text-spotter-800/65">每周训练天数</legend>
+        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-spotter-50 p-1.5">
           {DAYS.map((day) => (
             <button
               type="button"
@@ -160,8 +160,8 @@ export function ProfileForm({
               onClick={() => setDaysPerWeek(day)}
               className={`rounded-xl py-2.5 text-sm font-bold transition ${
                 daysPerWeek === day
-                  ? 'bg-white text-jade-800 shadow-sm'
-                  : 'text-jade-800/55 hover:text-jade-800'
+                  ? 'bg-white text-spotter-800 shadow-sm'
+                  : 'text-spotter-800/55 hover:text-spotter-800'
               }`}
             >
               {day} 天
@@ -177,7 +177,7 @@ export function ProfileForm({
       <button
         type="submit"
         disabled={saving}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-jade-700 px-5 py-3.5 font-bold text-white shadow-[0_12px_28px_rgba(25,86,58,.25)] transition enabled:hover:bg-jade-800 disabled:cursor-wait disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-spotter-700 px-5 py-3.5 font-bold text-white shadow-[0_12px_28px_rgba(25,86,58,.25)] transition enabled:hover:bg-spotter-800 disabled:cursor-wait disabled:opacity-60"
       >
         {!saving && <SparklesIcon className="h-5 w-5" />}
         {saving ? '正在保存…' : submitLabel}

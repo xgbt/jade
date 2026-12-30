@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	v1 "github.com/xgbt/jade/api/fitness/v1"
-	"github.com/xgbt/jade/internal/biz"
+	v1 "github.com/xgbt/spotter/api/fitness/v1"
+	"github.com/xgbt/spotter/internal/biz"
 
 	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/timestamppb"

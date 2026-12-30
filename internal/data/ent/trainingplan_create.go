@@ -12,7 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/trainingplan"
+	"github.com/xgbt/spotter/internal/data/ent/trainingplan"
 )
 
 // TrainingPlanCreate is the builder for creating a TrainingPlan entity.

@@ -10,7 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/xgbt/jade/internal/data/ent/workoutlog"
+	"github.com/xgbt/spotter/internal/data/ent/workoutlog"
 )
 
 // WorkoutLog is the model entity for the WorkoutLog schema.
