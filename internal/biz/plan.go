@@ -119,11 +119,9 @@ func (uc *TrainingPlanUsecase) GeneratePlan(ctx context.Context) (*TrainingPlan,
 // toTrainingPlan 把通过校验的计划规格包装为生效计划记录。
 func toTrainingPlan(spec *PlanSpec) *TrainingPlan {
 	return &TrainingPlan{
-		PlanSpec: PlanSpec{
 			Name:    strings.TrimSpace(spec.Name),
 			Summary: spec.Summary,
 			Days:    spec.Days,
-		},
 		Status: TrainingPlanStatusActive,
 	}
 }
